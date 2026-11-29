@@ -486,3 +486,43 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
     height:37px;
   }
 }
+
+
+
+
+/* Brand-matched glow for each plan logo tile. */
+.plans .service-logo.claude-logo { background:radial-gradient(circle at 50% 35%,#f2a17f 0,#713e3b 38%,#1b1115 78%) !important; }
+.plans .service-logo.gpt-logo { background:radial-gradient(circle at 50% 35%,#69bca9 0,#24594f 38%,#101719 78%) !important; }
+.plans .service-logo.lovable-logo { background:radial-gradient(circle at 50% 35%,#ff87bd 0,#933b75 38%,#1a1020 78%) !important; }
+.plans .service-logo.grok-logo { background:radial-gradient(circle at 50% 35%,#69717a 0,#292e34 40%,#0c0e11 78%) !important; }
+.plans .service-logo.picsart-logo { background:radial-gradient(circle at 50% 35%,#ff54b7 0,#782ed1 40%,#15102b 78%) !important; }
+.plans .service-logo.gemini-logo { background:radial-gradient(circle at 50% 35%,#4285f4 0,#6538a8 42%,#12182c 78%) !important; }
+.plans .service-logo.elevenlabs-logo { background:radial-gradient(circle at 50% 35%,#41434a 0,#1e2025 42%,#090a0d 78%) !important; }
+.plans .service-logo.grammarly-logo { background:radial-gradient(circle at 50% 35%,#18b795 0,#126752 42%,#0a1717 78%) !important; }
+.plans .service-logo.alight-motion-logo { background:radial-gradient(circle at 50% 35%,#23dccc 0,#3856c7 42%,#17122e 78%) !important; }
+.plans .service-logo.duolingo-logo { background:radial-gradient(circle at 50% 35%,#9ce52b 0,#4c9b24 42%,#122116 78%) !important; }
+/* Distinct title treatments for game plan cards. */
+.plans .game-art { display:flex; align-items:center; justify-content:center; text-align:center; }
+.plans .game-art img { position:relative; z-index:1; width:92%; height:82px; max-width:250px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+.plans .game-art span b { font-size:1.18em; }
+.plans .game-gta { background:radial-gradient(circle at 50% 38%,#527b5a,#233c35 42%,#10151b 80%) !important; }
+.plans .game-spider { background:radial-gradient(circle at 50% 35%,#b52230,#4b111d 42%,#111116 80%) !important; }
+.plans .game-god { background:radial-gradient(circle at 50% 35%,#86b6d3,#2b4f68 42%,#101720 80%) !important; }
+.plans .game-rdr { background:radial-gradient(circle at 50% 35%,#bb633c,#6b2b24 42%,#1c1210 80%) !important; }
+.plans .game-days { background:radial-gradient(circle at 50% 35%,#777762,#414336 42%,#11120f 80%) !important; }
+.plans .game-wwe { background:radial-gradient(circle at 50% 35%,#c12b32,#5b131b 42%,#101014 80%) !important; }
+.plans .game-hogwarts { background:radial-gradient(circle at 50% 35%,#b4975e,#56472e 42%,#17151a 80%) !important; }
+.plans .game-fifa { background:radial-gradient(circle at 50% 35%,#62cba3,#176e60 42%,#101719 80%) !important; }
+.plans .game-art::after { background:transparent; }
+.plans .game-art.game-wwe { background:#fff !important; }
+
+/* Keep the full navigation reachable on small screens. */
+.mobile-nav-toggle { display:none; border:1px solid var(--line); border-radius:999px; padding:10px 16px; background:#15191f; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.mobile-nav-toggle:focus-visible, #primary-nav a:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+@media (max-width:700px) {
+  header { position:sticky; top:8px; z-index:20; overflow:visible; background:rgba(7,10,14,.94); border:1px solid var(--line); border-radius:20px; backdrop-filter:blur(15px); }
+  .mobile-nav-toggle { display:inline-flex; align-items:center; justify-content:center; }
+  #primary-nav { display:none; position:absolute; top:calc(100% + 8px); right:0; left:0; z-index:21; flex-direction:column; gap:4px; padding:10px; border:1px solid var(--line); border-radius:16px; background:#0b0e12; box-shadow:0 16px 38px rgba(0,0,0,.5); }
+  #primary-nav.is-open { display:flex; }
+  #primary-nav a { padding:12px 14px; border-radius:10px; }
+}
