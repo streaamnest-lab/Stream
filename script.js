@@ -124,7 +124,48 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   updatePrice();
 });
 
-const categoryMap = {
+const addPlanFilter = (container, { label, categories, categoryMap, fallback }) => {
+  if (!container) return;
+
+  const categoryBar = document.createElement("div");
+  categoryBar.className = "category-bar";
+  categoryBar.setAttribute("aria-label", `${label} filters`);
+  categoryBar.innerHTML = [
+    `<button type="button" class="category-btn active" data-category="all">${label}</button>`,
+    ...categories.map(({ id, name, target }) => `<button type="button" class="category-btn" data-category="${id}"${target ? ` data-target="${target}"` : ""}>${name}</button>`)
+  ].join("");
+  container.before(categoryBar);
+
+  const cards = [...container.querySelectorAll(".plan-card")];
+  cards.forEach((card) => {
+    const title = card.querySelector("h3")?.textContent.trim();
+    card.dataset.category = categoryMap[title] || fallback;
+  });
+
+  categoryBar.addEventListener("click", (event) => {
+    const button = event.target.closest(".category-btn");
+    if (!button) return;
+    categoryBar.querySelectorAll(".category-btn").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+    if (button.dataset.target) {
+      document.querySelector(button.dataset.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const category = button.dataset.category;
+    cards.forEach((card) => {
+      card.hidden = category !== "all" && card.dataset.category !== category;
+    });
+  });
+};
+
+const ottCategories = [
+  { id: "ott", name: "OTT PLATFORMS" },
+  { id: "combo", name: "COMBO OFFERS" },
+  { id: "music", name: "MUSIC" },
+  { id: "ai-tools", name: "AI TOOLS", target: ".ai-plans" },
+  { id: "games", name: "GAMES", target: ".game-plans" }
+];
+const ottCategoryMap = {
   "Netflix Premium": "ott",
   "Amazon Prime Video": "ott",
   "JioHotstar Premium": "ott",
@@ -138,35 +179,55 @@ const categoryMap = {
   "Spotify Premium": "music",
   "Apple Music": "music"
 };
+addPlanFilter(document.querySelector("#plans > .plan-container"), {
+  label: "ALL PLANS",
+  categories: ottCategories,
+  categoryMap: ottCategoryMap,
+  fallback: "ott"
+});
 
-const planContainer = document.querySelector(".plan-container");
-if (planContainer) {
-  const categoryBar = document.createElement("div");
-  categoryBar.className = "category-bar";
-  categoryBar.innerHTML = `
-    <button class="category-btn active" data-category="all">ALL PLANS</button>
-    <button class="category-btn" data-category="ott">OTT PLATFORMS</button>
-    <button class="category-btn" data-category="combo">COMBO OFFERS</button>
-    <button class="category-btn" data-category="music">MUSIC</button>`;
-  planContainer.before(categoryBar);
+addPlanFilter(document.querySelector(".ai-plans .plan-container"), {
+  label: "ALL AI TOOLS",
+  categories: [
+    { id: "assistants", name: "AI ASSISTANTS" },
+    { id: "creative", name: "CREATIVE TOOLS" },
+    { id: "productivity", name: "PRODUCTIVITY" }
+  ],
+  categoryMap: {
+    "Claude Pro": "assistants",
+    "GPT Plus": "assistants",
+    "Grok Plus": "assistants",
+    "Gemini": "assistants",
+    "Canva Pro": "creative",
+    "Lovable Pro Lite": "creative",
+    "Picsart": "creative",
+    "ElevenLabs": "creative",
+    "Alight Motion": "creative",
+    "Grammarly": "productivity",
+    "Duolingo Super Plan": "productivity"
+  },
+  fallback: "assistants"
+});
 
-  const cards = [...planContainer.querySelectorAll(".plan-card")];
-  cards.forEach((card) => {
-    const title = card.querySelector("h3")?.textContent.trim();
-    card.dataset.category = categoryMap[title] || "ott";
-  });
-  categoryBar.addEventListener("click", (event) => {
-    const button = event.target.closest(".category-btn");
-    if (!button) return;
-    categoryBar.querySelectorAll(".category-btn").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    const category = button.dataset.category;
-    cards.forEach((card) => {
-      card.hidden = category !== "all" && card.dataset.category !== category;
-    });
-  });
-}
-
+addPlanFilter(document.querySelector(".game-plans .plan-container"), {
+  label: "ALL GAMES",
+  categories: [
+    { id: "adventure", name: "ACTION & ADVENTURE" },
+    { id: "open-world", name: "OPEN WORLD" },
+    { id: "sports", name: "SPORTS" }
+  ],
+  categoryMap: {
+    "GTA 5": "open-world",
+    "Spider-Man 2": "adventure",
+    "God of War Ragnarök": "adventure",
+    "Red Dead Redemption 2": "open-world",
+    "Days Gone": "adventure",
+    "WWE 2K26": "sports",
+    "Hogwarts Legacy": "adventure",
+    "FIFA 25": "sports"
+  },
+  fallback: "adventure"
+});
 if (window.matchMedia("(pointer: fine)").matches) {
   document.querySelectorAll(".plan-card").forEach((card) => {
     card.addEventListener("pointermove", (event) => {
