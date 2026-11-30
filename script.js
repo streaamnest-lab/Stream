@@ -1,24 +1,25 @@
 const whatsappNumber = "918921945009";
-const dismissSplash = () => {
-  const splash = document.getElementById("splash-screen");
-  if (!splash) {
-    document.body.classList.remove("splash-active");
-    return;
-  }
-  splash.classList.add("hide");
+const splashScreen = document.getElementById("splash-screen");
+const splashStage = splashScreen?.querySelector(".splash-stage");
+const positionSplashLogos = () => {
+  if (!splashStage) return;
+  splashStage.querySelectorAll(".splash-logo").forEach((logo) => {
+    const angle = Number.parseFloat(logo.style.getPropertyValue("--angle")) * Math.PI / 180;
+    const radius = splashStage.clientWidth * 0.39;
+    logo.style.setProperty("--orbit-x", `${Math.cos(angle) * radius}px`);
+    logo.style.setProperty("--orbit-y", `${Math.sin(angle) * radius}px`);
+  });
+};
+positionSplashLogos();
+window.addEventListener("resize", positionSplashLogos, { passive: true });
+
+const finishSplash = () => {
+  splashScreen?.classList.add("hide");
   document.body.classList.remove("splash-active");
 };
-
-// Start the splash timer when the page markup is ready; waiting for every
-// image/font to load can otherwise leave scrolling locked indefinitely.
-const startSplashTimer = () => window.setTimeout(dismissSplash, 1800);
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", startSplashTimer, { once: true });
-} else {
-  startSplashTimer();
-}
-// Keep a recovery path for unusual cases where DOMContentLoaded never fires.
-window.setTimeout(dismissSplash, 5000);
+splashScreen?.querySelector(".splash-brand")?.addEventListener("animationend", (event) => {
+  if (event.animationName === "splash-brand-reveal") finishSplash();
+});
 
 const upiId = "nazin@fam";
 const checkoutModal = document.getElementById("checkout-modal");
