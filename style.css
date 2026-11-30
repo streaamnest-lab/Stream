@@ -516,13 +516,10 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 .plans .game-art::after { background:transparent; }
 .plans .game-art.game-wwe { background:#fff !important; }
 
-/* Keep the full navigation reachable on small screens. */
-.mobile-nav-toggle { display:none; border:1px solid var(--line); border-radius:999px; padding:10px 16px; background:#15191f; color:#fff; font:inherit; font-weight:700; cursor:pointer; }
-.mobile-nav-toggle:focus-visible, #primary-nav a:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
+/* Show navigation links directly on mobile, without a menu toggle. */
+#primary-nav a:focus-visible { outline:2px solid var(--red); outline-offset:3px; }
 @media (max-width:700px) {
-  header { position:sticky; top:8px; z-index:20; overflow:visible; background:rgba(7,10,14,.94); border:1px solid var(--line); border-radius:20px; backdrop-filter:blur(15px); }
-  .mobile-nav-toggle { display:inline-flex; align-items:center; justify-content:center; }
-  #primary-nav { display:none; position:absolute; top:calc(100% + 8px); right:0; left:0; z-index:21; flex-direction:column; gap:4px; padding:10px; border:1px solid var(--line); border-radius:16px; background:#0b0e12; box-shadow:0 16px 38px rgba(0,0,0,.5); }
-  #primary-nav.is-open { display:flex; }
-  #primary-nav a { padding:12px 14px; border-radius:10px; }
+  header { position:sticky; top:8px; z-index:20; overflow:visible; display:flex; flex-wrap:wrap; justify-content:center; gap:2px 12px; padding:10px 12px; background:rgba(7,10,14,.94); border:1px solid var(--line); border-radius:20px; backdrop-filter:blur(15px); }
+  #primary-nav { display:flex; position:static; flex:1 0 100%; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 12px; padding:6px 0 2px; border:0; background:transparent; box-shadow:none; }
+  #primary-nav a { padding:8px 5px; font-size:12px; }
 }

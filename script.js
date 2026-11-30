@@ -76,7 +76,7 @@ document.getElementById("payment-confirm")?.addEventListener("click", () => {
   closeCheckout();
 });
 
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closeCheckout(); closeMobileNav(); } });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeCheckout(); });
 
 const pricingPlans = {
   "Netflix Premium": [["₹199", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
@@ -268,20 +268,6 @@ const revealHashTarget = () => {
 revealHashTarget();
 window.addEventListener("hashchange", revealHashTarget);
 
-const mobileNavToggle = document.querySelector(".mobile-nav-toggle");
-const primaryNav = document.getElementById("primary-nav");
-const closeMobileNav = () => {
-  primaryNav?.classList.remove("is-open");
-  mobileNavToggle?.setAttribute("aria-expanded", "false");
-};
-mobileNavToggle?.addEventListener("click", () => {
-  const isOpen = mobileNavToggle.getAttribute("aria-expanded") === "true";
-  mobileNavToggle.setAttribute("aria-expanded", String(!isOpen));
-  primaryNav?.classList.toggle("is-open", !isOpen);
-});
-primaryNav?.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", closeMobileNav);
-});
 document.querySelector(".contact button")?.addEventListener("click", () => {
   const message = encodeURIComponent("Hi StreamNest! I need help choosing a plan.");
   window.open(`https://wa.me/${whatsappNumber}?text=${message}`, "_blank", "noopener,noreferrer");
