@@ -220,6 +220,11 @@ addPlanFilter(document.querySelector(".game-plans .plan-container"), {
   categoryMap: {
     "GTA 5": "open-world",
     "Spider-Man 2": "adventure",
+    "The Last of Us Part I": "adventure",
+    "The Last of Us Part II": "adventure",
+    "Ghost of Tsushima": "adventure",
+    "Spider-Man Remastered": "adventure",
+    "Spider-Man Miles Morales": "adventure",
     "God of War Ragnarök": "adventure",
     "Red Dead Redemption 2": "open-world",
     "Days Gone": "adventure",

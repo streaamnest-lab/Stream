@@ -512,7 +512,9 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 /* Distinct title treatments for game plan cards. */
 .plans .game-art { display:flex; align-items:center; justify-content:center; text-align:center; }
 .plans .game-art img { position:relative; z-index:1; width:92%; height:82px; max-width:250px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
-.plans .game-art span b { font-size:1.18em; }
+.plans .game-art span { position:relative; z-index:1; color:#f4eee1; font-size:clamp(17px,2.3vw,23px); font-weight:600; line-height:1.12; letter-spacing:.11em; text-shadow:0 3px 16px rgba(0,0,0,.8); }
+.plans .game-art span b { font-size:1.18em; letter-spacing:.06em; }
+.plans .game-art span small { display:block; margin-top:5px; color:#f2c2c2; font-size:.5em; font-weight:800; letter-spacing:.3em; }
 .plans .game-gta { background:radial-gradient(circle at 50% 38%,#527b5a,#233c35 42%,#10151b 80%) !important; }
 .plans .game-spider { background:radial-gradient(circle at 50% 35%,#b52230,#4b111d 42%,#111116 80%) !important; }
 .plans .game-god { background:radial-gradient(circle at 50% 35%,#86b6d3,#2b4f68 42%,#101720 80%) !important; }
@@ -521,6 +523,13 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 .plans .game-wwe { background:radial-gradient(circle at 50% 35%,#c12b32,#5b131b 42%,#101014 80%) !important; }
 .plans .game-hogwarts { background:radial-gradient(circle at 50% 35%,#b4975e,#56472e 42%,#17151a 80%) !important; }
 .plans .game-fifa { background:radial-gradient(circle at 50% 35%,#62cba3,#176e60 42%,#101719 80%) !important; }
+.plans .game-lastofus { background:radial-gradient(circle at 50% 35%,#85836c,#45463b 44%,#111411 82%) !important; }
+.plans .game-lastofus-two { background:radial-gradient(circle at 50% 35%,#567454,#293e32 44%,#101411 82%) !important; }
+.plans .game-ghost { background:radial-gradient(circle at 50% 35%,#c2a16b,#704c37 44%,#171113 82%) !important; }
+.plans .game-remastered { background:radial-gradient(circle at 50% 35%,#c93643,#721b2b 44%,#151017 82%) !important; }
+.plans .game-miles { background:radial-gradient(circle at 50% 35%,#ac2839,#561323 44%,#120e15 82%) !important; }
+.plans .game-lastofus img { filter:brightness(0) invert(1) drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+.plans .game-lastofus-two img,.plans .game-ghost img { mix-blend-mode:screen; }
 .plans .game-art::after { background:transparent; }
 .plans .game-art.game-wwe { background:#fff !important; }
 
