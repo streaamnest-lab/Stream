@@ -195,7 +195,8 @@ const applyCategory = (category) => {
     card.hidden = category !== "all" && card.dataset.category !== category;
   });
   planSections.forEach((section) => {
-    section.hidden = category !== "all" && !section.querySelector(".plan-card:not([hidden])");
+    const hasVisibleCards = Boolean(section.querySelector(".plan-card:not([hidden])"));
+    section.hidden = category !== "all" && !section.contains(categoryBar) && !hasVisibleCards;
   });
 };
 
