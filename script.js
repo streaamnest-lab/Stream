@@ -271,15 +271,7 @@ categoryBar?.addEventListener("click", (event) => {
     categoryMonkey.classList.add("jump");
     window.setTimeout(() => categoryMonkey.classList.remove("jump"), 460);
   }
-  categoryBar.classList.add("is-paused");
-  if (window.matchMedia("(max-width:700px)").matches && categoryTrack) {
-    const buttonRect = button.getBoundingClientRect();
-    const trackRect = categoryTrack.getBoundingClientRect();
-    categoryTrack.scrollTo({
-      left: categoryTrack.scrollLeft + buttonRect.left - trackRect.left - (trackRect.width - buttonRect.width) / 2,
-      behavior: "smooth",
-    });
-  }
+  if (!window.matchMedia("(max-width:700px)").matches) categoryBar.classList.add("is-paused");
   applyCategory(button.dataset.category);
   const destination = button.dataset.category === "ai-tools"
     ? document.querySelector(".ai-plans")
