@@ -564,14 +564,11 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
   background:linear-gradient(110deg,rgba(12,12,14,.96),rgba(19,10,12,.94),rgba(12,12,14,.96));
   box-shadow:0 12px 30px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.035);
 }
-.category-track { display:block; width:100%; min-width:0; overflow-x:auto; overflow-y:hidden; overscroll-behavior-x:contain; }
-.category-marquee { display:flex; width:max-content; animation:none; transform:none; }
-.category-group { display:flex; flex:0 0 auto; gap:8px; padding-right:8px; }
-.category-group[aria-hidden="true"] { display:none; }
+.category-track { display:flex; width:100%; min-width:0; flex-wrap:wrap; gap:8px; }
 .category-btn {
   position:relative;
   display:flex;
-  flex:1 0 0;
+  flex:1 1 145px;
   min-width:132px;
   min-height:58px;
   flex-direction:column;
@@ -588,50 +585,26 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
   letter-spacing:.15px;
   white-space:nowrap;
   cursor:pointer;
-  transition:color .28s ease,background .34s ease,border-color .28s ease,box-shadow .34s ease,transform .28s ease;
+  transition:color .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
 }
-.category-btn:hover { color:#fff; border-color:rgba(255,255,255,.19); transform:translateY(-1px); }
+.category-btn:hover { color:#fff; border-color:rgba(255,255,255,.19); }
 .category-btn.active { color:#fff; border-color:rgba(255,67,76,.76); background:linear-gradient(135deg,#ff2633 0%,#e50914 52%,#a80712 100%); box-shadow:0 6px 18px rgba(232,10,24,.28),0 0 20px rgba(232,10,24,.17),inset 0 1px rgba(255,255,255,.2); }
-.category-icon { height:17px; color:#8d9097; font-size:17px; line-height:1; transition:color .28s ease,transform .34s ease; }
-.category-btn.active .category-icon { color:#fff; transform:translateY(-1px) scale(1.08); }
+.category-icon { height:17px; color:#8d9097; font-size:17px; line-height:1; }
+.category-btn.active .category-icon { color:#fff; }
 .category-btn:focus-visible,.category-arrow:focus-visible { outline:2px solid #ff6269; outline-offset:2px; }
 .plans[hidden],.plan-card[hidden] { display:none !important; }
 @media (max-width:900px) {
   .category-bar { width:calc(100% - 32px); }
-  .category-btn { flex:0 0 145px; }
+  .category-btn { flex:1 1 calc(33.333% - 8px); }
 }
 @media (max-width:700px) {
   .plans { scroll-margin-top:200px; }
   .category-bar { position:sticky; top:var(--mobile-category-top,190px); z-index:19; width:calc(100% - 24px); margin-bottom:4px; padding:6px; border-radius:13px; }
-  .category-track { overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-behavior:smooth; scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; touch-action:pan-x; }
-  .category-track::-webkit-scrollbar { display:none; }
-  .category-group { gap:6px; padding-right:6px; }
-  .category-btn { flex:0 0 126px; min-width:126px; min-height:56px; font-size:11px; scroll-snap-align:center; }
+  .category-track { gap:6px; }
+  .category-btn { flex:1 1 calc(33.333% - 6px); min-width:0; min-height:56px; padding-inline:6px; font-size:11px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .category-track { overflow-x:auto; }
-  .category-marquee { width:max-content; animation:none; transform:none; }
   .category-btn,.category-icon { transition:none; }
-}
-
-/* Small pixel mascot rides the moving category strip without covering its labels. */
-.category-monkey-track { position:absolute; z-index:4; top:-35px; left:8px; right:8px; height:43px; overflow:hidden; pointer-events:none; }
-.category-monkey { --monkey-x:-42px; position:absolute; left:0; top:0; width:32px; height:40px; transform:translateX(var(--monkey-x)); transition:transform .12s linear; image-rendering:pixelated; filter:drop-shadow(0 2px 0 #000); animation:category-monkey-bob 1.1s steps(2,end) infinite; }
-.category-monkey svg { display:block; width:100%; height:100%; overflow:visible; }
-.category-monkey.jump { animation:category-monkey-hop .42s steps(4,end); }
-.category-monkey.blink .monkey-eye { transform-box:fill-box; transform-origin:center; animation:category-monkey-blink .16s steps(2,end); }
-.category-monkey.wave .monkey-arm { transform-box:fill-box; transform-origin:top left; animation:category-monkey-wave .38s steps(3,end) 3; }
-.monkey-spark { position:absolute; z-index:1; color:#ff1020; font-size:11px; line-height:1; opacity:0; }
-.monkey-spark-one { left:-4px; top:7px; }.monkey-spark-two { right:-4px; top:1px; }
-.category-monkey.jump .monkey-spark { animation:category-monkey-spark .42s steps(3,end) forwards; }
-@keyframes category-monkey-bob { 0%,100% { margin-top:0; } 50% { margin-top:-2px; } }
-@keyframes category-monkey-hop { 0% { margin-top:0; } 35% { margin-top:-10px; } 72% { margin-top:-6px; } 100% { margin-top:0; } }
-@keyframes category-monkey-blink { 50% { transform:scaleY(.12); } }
-@keyframes category-monkey-wave { 0%,100% { transform:rotate(0); } 50% { transform:rotate(-38deg); } }
-@keyframes category-monkey-spark { 0% { opacity:0; transform:translateY(4px) scale(.5); } 35% { opacity:1; } 100% { opacity:0; transform:translateY(-8px) scale(1); } }
-@media (max-width:700px) { .category-monkey-track { top:-33px; left:6px; right:6px; } }
-@media (prefers-reduced-motion:reduce) {
-  .category-monkey,.category-monkey.jump,.category-monkey.blink .monkey-eye,.category-monkey.wave .monkey-arm { animation:none !important; transition:none !important; }
 }
 
 /* Safari can let the mascot's entrance and float animations compete over

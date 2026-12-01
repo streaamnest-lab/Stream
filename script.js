@@ -158,7 +158,6 @@ document.querySelectorAll(".plan-card").forEach((card) => {
 });
 
 const categoryBar = document.querySelector(".category-bar");
-const categoryTrack = categoryBar?.querySelector(".category-track");
 const syncMobileCategoryOffset = () => {
   if (!categoryBar) return;
   if (window.matchMedia("(max-width:700px)").matches) {
@@ -171,57 +170,7 @@ const syncMobileCategoryOffset = () => {
 };
 syncMobileCategoryOffset();
 window.addEventListener("resize", syncMobileCategoryOffset, { passive: true });
-if (categoryTrack) {
-  const originalButtons = [...categoryTrack.querySelectorAll(".category-btn")];
-  const marquee = document.createElement("div");
-  marquee.className = "category-marquee";
-  const firstGroup = document.createElement("div");
-  firstGroup.className = "category-group";
-  firstGroup.append(...originalButtons);
-  marquee.append(firstGroup);
-  categoryTrack.replaceChildren(marquee);
-}
 const categoryButtons = [...(categoryBar?.querySelectorAll(".category-btn") || [])];
-const categoryMonkey = document.getElementById("category-monkey");
-const categoryMonkeyTrack = categoryBar?.querySelector(".category-monkey-track");
-let monkeyFollowTimer = 0;
-let monkeyMomentTimer = 0;
-const placeCategoryMonkey = () => {
-  if (!categoryBar || !categoryMonkey || !categoryMonkeyTrack || !categoryButtons.length) return;
-  const trackRect = categoryMonkeyTrack.getBoundingClientRect();
-  const activeCategory = categoryButtons.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.category || "all";
-  const candidates = categoryButtons.filter((button) => button.dataset.category === activeCategory);
-  const visible = candidates.filter((button) => {
-    const rect = button.getBoundingClientRect();
-    return rect.right > trackRect.left && rect.left < trackRect.right;
-  });
-  const pool = visible.length ? visible : candidates;
-  if (!pool.length) return;
-  const center = (trackRect.left + trackRect.right) / 2;
-  const target = pool.reduce((best, button) => {
-    const rect = button.getBoundingClientRect();
-    return Math.abs(rect.left + rect.width / 2 - center) < Math.abs(best.getBoundingClientRect().left + best.getBoundingClientRect().width / 2 - center) ? button : best;
-  });
-  const rect = target.getBoundingClientRect();
-  const x = rect.left + rect.width / 2 - trackRect.left - categoryMonkey.offsetWidth / 2;
-  categoryMonkey.style.setProperty("--monkey-x", `${Math.max(0, Math.min(trackRect.width - categoryMonkey.offsetWidth, x))}px`);
-};
-const stopMonkeyFollowing = () => {
-  window.clearInterval(monkeyFollowTimer);
-  monkeyFollowTimer = 0;
-};
-const startMonkeyFollowing = () => {
-  stopMonkeyFollowing();
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden || categoryBar?.classList.contains("is-paused")) return;
-  monkeyFollowTimer = window.setInterval(placeCategoryMonkey, 50);
-};
-const showMonkeyMoment = (type) => {
-  if (!categoryMonkey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  categoryMonkey.classList.remove("blink", "wave");
-  void categoryMonkey.offsetWidth;
-  categoryMonkey.classList.add(type);
-  window.setTimeout(() => categoryMonkey.classList.remove(type), type === "blink" ? 220 : 1250);
-};
 const planCards = [...document.querySelectorAll(".plan-card")];
 const planSections = [...document.querySelectorAll(".plans")];
 const comboPlans = new Set(["Netflix + Prime", "Netflix + JioHotstar", "Ultimate Combo"]);
@@ -258,13 +207,6 @@ categoryBar?.addEventListener("click", (event) => {
     item.classList.toggle("active", selected);
     item.setAttribute("aria-pressed", String(selected));
   });
-  placeCategoryMonkey();
-  categoryMonkey?.classList.remove("jump");
-  if (categoryMonkey && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    void categoryMonkey.offsetWidth;
-    categoryMonkey.classList.add("jump");
-    window.setTimeout(() => categoryMonkey.classList.remove("jump"), 460);
-  }
   applyCategory(button.dataset.category);
   const destination = button.dataset.category === "ai-tools"
     ? document.querySelector(".ai-plans")
@@ -273,26 +215,6 @@ categoryBar?.addEventListener("click", (event) => {
       : document.querySelector("#plans");
   destination?.scrollIntoView({ behavior: "smooth", block: "start" });
 });
-categoryBar?.addEventListener("pointerenter", stopMonkeyFollowing);
-categoryBar?.addEventListener("pointerleave", () => { placeCategoryMonkey(); startMonkeyFollowing(); });
-categoryBar?.addEventListener("focusin", stopMonkeyFollowing);
-categoryBar?.addEventListener("focusout", () => { placeCategoryMonkey(); startMonkeyFollowing(); });
-categoryBar?.addEventListener("scroll", placeCategoryMonkey, { passive: true });
-window.addEventListener("resize", placeCategoryMonkey, { passive: true });
-document.addEventListener("visibilitychange", () => document.hidden ? stopMonkeyFollowing() : startMonkeyFollowing());
-placeCategoryMonkey();
-window.setTimeout(placeCategoryMonkey, 250);
-startMonkeyFollowing();
-const scheduleMonkeyMoment = () => {
-  window.clearTimeout(monkeyMomentTimer);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  monkeyMomentTimer = window.setTimeout(() => {
-    if (!document.hidden && !categoryBar?.matches(":hover, :focus-within")) showMonkeyMoment(Math.random() < .65 ? "blink" : "wave");
-    scheduleMonkeyMoment();
-  }, 5200 + Math.random() * 4800);
-};
-scheduleMonkeyMoment();
-window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (event) => event.matches ? stopMonkeyFollowing() : startMonkeyFollowing());
 if (window.matchMedia("(pointer: fine)").matches) {
   document.querySelectorAll(".plan-card").forEach((card) => {
     card.addEventListener("pointermove", (event) => {
