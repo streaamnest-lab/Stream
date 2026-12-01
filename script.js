@@ -179,45 +179,8 @@ if (categoryTrack) {
   firstGroup.className = "category-group";
   firstGroup.append(...originalButtons);
   marquee.append(firstGroup);
-  for (let copy = 0; copy < 2; copy += 1) {
-    const clone = firstGroup.cloneNode(true);
-    clone.setAttribute("aria-hidden", "true");
-    clone.querySelectorAll(".category-btn").forEach((button) => button.setAttribute("tabindex", "-1"));
-    marquee.append(clone);
-  }
   categoryTrack.replaceChildren(marquee);
 }
-let mobileTickerFrame = 0;
-let mobileTickerResumeTimer = 0;
-const stopMobileTicker = () => {
-  window.cancelAnimationFrame(mobileTickerFrame);
-  mobileTickerFrame = 0;
-};
-const startMobileTicker = () => {
-  stopMobileTicker();
-  if (!categoryTrack || !categoryTrack.firstElementChild || !window.matchMedia("(max-width:700px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
-  const marquee = categoryTrack.firstElementChild;
-  const firstGroup = marquee.firstElementChild;
-  const tick = () => {
-    if (categoryTrack.scrollLeft >= firstGroup.offsetWidth) categoryTrack.scrollLeft -= firstGroup.offsetWidth;
-    categoryTrack.scrollLeft += 0.45;
-    mobileTickerFrame = window.requestAnimationFrame(tick);
-  };
-  mobileTickerFrame = window.requestAnimationFrame(tick);
-};
-const resumeMobileTickerSoon = () => {
-  window.clearTimeout(mobileTickerResumeTimer);
-  mobileTickerResumeTimer = window.setTimeout(startMobileTicker, 1800);
-};
-categoryTrack?.addEventListener("pointerdown", stopMobileTicker);
-categoryTrack?.addEventListener("pointerup", resumeMobileTickerSoon);
-categoryTrack?.addEventListener("touchstart", stopMobileTicker, { passive: true, capture: true });
-categoryTrack?.addEventListener("touchmove", stopMobileTicker, { passive: true, capture: true });
-categoryTrack?.addEventListener("touchend", resumeMobileTickerSoon, { passive: true });
-categoryTrack?.addEventListener("touchcancel", resumeMobileTickerSoon, { passive: true });
-startMobileTicker();
-window.addEventListener("resize", startMobileTicker, { passive: true });
-document.addEventListener("visibilitychange", () => document.hidden ? stopMobileTicker() : startMobileTicker());
 const categoryButtons = [...(categoryBar?.querySelectorAll(".category-btn") || [])];
 const categoryMonkey = document.getElementById("category-monkey");
 const categoryMonkeyTrack = categoryBar?.querySelector(".category-monkey-track");
@@ -302,7 +265,6 @@ categoryBar?.addEventListener("click", (event) => {
     categoryMonkey.classList.add("jump");
     window.setTimeout(() => categoryMonkey.classList.remove("jump"), 460);
   }
-  if (!window.matchMedia("(max-width:700px)").matches) categoryBar.classList.add("is-paused");
   applyCategory(button.dataset.category);
   const destination = button.dataset.category === "ai-tools"
     ? document.querySelector(".ai-plans")
@@ -331,11 +293,6 @@ const scheduleMonkeyMoment = () => {
 };
 scheduleMonkeyMoment();
 window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (event) => event.matches ? stopMonkeyFollowing() : startMonkeyFollowing());
-categoryBar?.addEventListener("touchstart", () => categoryBar.classList.add("touch-paused"), { passive: true });
-categoryBar?.addEventListener("touchend", () => {
-  window.setTimeout(() => categoryBar.classList.remove("touch-paused"), 1200);
-}, { passive: true });
-categoryBar?.addEventListener("touchcancel", () => categoryBar.classList.remove("touch-paused"), { passive: true });
 if (window.matchMedia("(pointer: fine)").matches) {
   document.querySelectorAll(".plan-card").forEach((card) => {
     card.addEventListener("pointermove", (event) => {
