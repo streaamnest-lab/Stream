@@ -171,6 +171,108 @@ const syncMobileCategoryOffset = () => {
 syncMobileCategoryOffset();
 window.addEventListener("resize", syncMobileCategoryOffset, { passive: true });
 const categoryButtons = [...(categoryBar?.querySelectorAll(".category-btn") || [])];
+// Duplicate the existing buttons for a seamless loop; clones stay decorative to
+// assistive technology but remain usable as equivalent category controls.
+if (categoryBar && categoryButtons.length) {
+  const viewport = categoryBar.querySelector(".category-track");
+  const track = categoryBar.querySelector(".category-loop");
+  const originals = [...track.children];
+  const appendCloneSet = () => originals.forEach((button) => {
+    const clone = button.cloneNode(true);
+    clone.dataset.loopClone = "true";
+    clone.setAttribute("aria-hidden", "true");
+    clone.tabIndex = -1;
+    track.append(clone);
+  });
+  appendCloneSet();
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const monkey = categoryBar.querySelector(".category-monkey");
+  let groupWidth = 0;
+  let offset = 0;
+  let monkeyOffset = 0;
+  let frame = 0;
+  let lastFrame = 0;
+  let dragging = false;
+  let pointerId = null;
+  let startX = 0;
+  let startOffset = 0;
+  let didDrag = false;
+  let suppressClick = false;
+  let resumeTimer = 0;
+  let pauseReasons = new Set();
+
+  const measure = () => {
+    const first = track.children[0];
+    const last = track.children[originals.length - 1];
+    if (!first || !last) return;
+    groupWidth = last.offsetLeft + last.offsetWidth - first.offsetLeft;
+    // Keep enough repeated content beyond the viewport at every orientation.
+    while (groupWidth && track.scrollWidth < viewport.clientWidth + groupWidth) appendCloneSet();
+    offset = groupWidth ? offset % groupWidth : 0;
+    track.style.transform = `translate3d(${-offset}px,0,0)`;
+  };
+  const stop = () => { if (frame) cancelAnimationFrame(frame); frame = 0; lastFrame = 0; };
+  const tick = (time) => {
+    if (document.hidden || reducedMotion.matches || pauseReasons.size || dragging || !groupWidth) { stop(); return; }
+    if (lastFrame) {
+      const elapsed = time - lastFrame;
+      offset += elapsed * 0.022;
+      monkeyOffset += elapsed * 0.035;
+    }
+    lastFrame = time;
+    offset %= groupWidth;
+    track.style.transform = `translate3d(${-offset}px,0,0)`;
+    if (monkey) monkey.style.transform = `translate3d(${monkeyOffset % Math.max(1, categoryBar.clientWidth - 24)}px,0,0)`;
+    frame = requestAnimationFrame(tick);
+  };
+  const start = () => { if (!frame && !reducedMotion.matches && !document.hidden && !pauseReasons.size && !dragging) frame = requestAnimationFrame(tick); };
+  const pause = (reason) => { pauseReasons.add(reason); stop(); categoryBar.classList.add("is-paused"); };
+  const resume = (reason) => { pauseReasons.delete(reason); if (!pauseReasons.size) { categoryBar.classList.remove("is-paused"); start(); } };
+  const observer = new ResizeObserver(measure);
+  observer.observe(categoryBar);
+  window.addEventListener("resize", measure, { passive: true });
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+  reducedMotion.addEventListener?.("change", () => reducedMotion.matches ? stop() : start());
+  categoryBar.addEventListener("pointerdown", (event) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    clearTimeout(resumeTimer);
+    pause("interaction");
+    dragging = true;
+    pointerId = event.pointerId;
+    startX = event.clientX;
+    startOffset = offset;
+    didDrag = false;
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (!dragging || event.pointerId !== pointerId) return;
+    const delta = event.clientX - startX;
+    if (Math.abs(delta) > 6) didDrag = true;
+    if (!didDrag || !groupWidth) return;
+    offset = ((startOffset - delta) % groupWidth + groupWidth) % groupWidth;
+    track.style.transform = `translate3d(${-offset}px,0,0)`;
+  });
+  const finishPointer = (event) => {
+    if (!dragging || (event && event.pointerId !== pointerId)) return;
+    dragging = false;
+    pointerId = null;
+    if (didDrag) {
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 350);
+    }
+    resumeTimer = setTimeout(() => resume("interaction"), 450);
+    start();
+  };
+  window.addEventListener("pointerup", finishPointer);
+  window.addEventListener("pointercancel", finishPointer);
+  categoryBar.addEventListener("click", (event) => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  measure();
+  start();
+}
 const planCards = [...document.querySelectorAll(".plan-card")];
 const planSections = [...document.querySelectorAll(".plans")];
 const comboPlans = new Set(["Netflix + Prime", "Netflix + JioHotstar", "Ultimate Combo"]);
@@ -203,7 +305,7 @@ const applyCategory = (category) => {
 categoryBar?.addEventListener("click", (event) => {
   const button = event.target.closest(".category-btn");
   if (!button) return;
-  categoryButtons.forEach((item) => {
+  categoryBar.querySelectorAll(".category-btn").forEach((item) => {
     const selected = item.dataset.category === button.dataset.category;
     item.classList.toggle("active", selected);
     item.setAttribute("aria-pressed", String(selected));
