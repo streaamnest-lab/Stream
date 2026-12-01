@@ -159,6 +159,18 @@ document.querySelectorAll(".plan-card").forEach((card) => {
 
 const categoryBar = document.querySelector(".category-bar");
 const categoryTrack = categoryBar?.querySelector(".category-track");
+const syncMobileCategoryOffset = () => {
+  if (!categoryBar) return;
+  if (window.matchMedia("(max-width:700px)").matches) {
+    const header = document.querySelector("header");
+    const headerHeight = header?.getBoundingClientRect().height || 174;
+    categoryBar.style.setProperty("--mobile-category-top", `${Math.ceil(headerHeight + 24)}px`);
+  } else {
+    categoryBar.style.removeProperty("--mobile-category-top");
+  }
+};
+syncMobileCategoryOffset();
+window.addEventListener("resize", syncMobileCategoryOffset, { passive: true });
 if (categoryTrack) {
   const originalButtons = [...categoryTrack.querySelectorAll(".category-btn")];
   const marquee = document.createElement("div");
@@ -260,6 +272,14 @@ categoryBar?.addEventListener("click", (event) => {
     window.setTimeout(() => categoryMonkey.classList.remove("jump"), 460);
   }
   categoryBar.classList.add("is-paused");
+  if (window.matchMedia("(max-width:700px)").matches && categoryTrack) {
+    const buttonRect = button.getBoundingClientRect();
+    const trackRect = categoryTrack.getBoundingClientRect();
+    categoryTrack.scrollTo({
+      left: categoryTrack.scrollLeft + buttonRect.left - trackRect.left - (trackRect.width - buttonRect.width) / 2,
+      behavior: "smooth",
+    });
+  }
   applyCategory(button.dataset.category);
   const destination = button.dataset.category === "ai-tools"
     ? document.querySelector(".ai-plans")

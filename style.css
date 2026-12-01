@@ -603,9 +603,12 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
   .category-btn { flex:0 0 145px; }
 }
 @media (max-width:700px) {
-  .category-bar { width:calc(100% - 24px); margin-bottom:4px; padding:6px; border-radius:13px; }
-  .category-track { gap:6px; }
-  .category-btn { flex:0 0 126px; min-width:126px; min-height:56px; font-size:11px; }
+  .category-bar { position:sticky; top:var(--mobile-category-top,190px); z-index:19; width:calc(100% - 24px); margin-bottom:4px; padding:6px; border-radius:13px; }
+  .category-track { overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .category-marquee { animation:none; transform:none; }
+  .category-group[aria-hidden="true"] { display:none; }
+  .category-group { gap:6px; padding-right:6px; }
+  .category-btn { flex:0 0 126px; min-width:126px; min-height:56px; font-size:11px; scroll-snap-align:center; }
 }
 @media (prefers-reduced-motion:reduce) {
   .category-track { overflow-x:auto; }
