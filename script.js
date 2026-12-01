@@ -187,6 +187,37 @@ if (categoryTrack) {
   }
   categoryTrack.replaceChildren(marquee);
 }
+let mobileTickerFrame = 0;
+let mobileTickerResumeTimer = 0;
+const stopMobileTicker = () => {
+  window.cancelAnimationFrame(mobileTickerFrame);
+  mobileTickerFrame = 0;
+};
+const startMobileTicker = () => {
+  stopMobileTicker();
+  if (!categoryTrack || !categoryTrack.firstElementChild || !window.matchMedia("(max-width:700px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return;
+  const marquee = categoryTrack.firstElementChild;
+  const firstGroup = marquee.firstElementChild;
+  const tick = () => {
+    if (categoryTrack.scrollLeft >= firstGroup.offsetWidth) categoryTrack.scrollLeft -= firstGroup.offsetWidth;
+    categoryTrack.scrollLeft += 0.45;
+    mobileTickerFrame = window.requestAnimationFrame(tick);
+  };
+  mobileTickerFrame = window.requestAnimationFrame(tick);
+};
+const resumeMobileTickerSoon = () => {
+  window.clearTimeout(mobileTickerResumeTimer);
+  mobileTickerResumeTimer = window.setTimeout(startMobileTicker, 1800);
+};
+categoryTrack?.addEventListener("pointerdown", stopMobileTicker);
+categoryTrack?.addEventListener("pointerup", resumeMobileTickerSoon);
+categoryTrack?.addEventListener("pointercancel", resumeMobileTickerSoon);
+categoryTrack?.addEventListener("touchstart", stopMobileTicker, { passive: true });
+categoryTrack?.addEventListener("touchend", resumeMobileTickerSoon, { passive: true });
+categoryTrack?.addEventListener("touchcancel", resumeMobileTickerSoon, { passive: true });
+startMobileTicker();
+window.addEventListener("resize", startMobileTicker, { passive: true });
+document.addEventListener("visibilitychange", () => document.hidden ? stopMobileTicker() : startMobileTicker());
 const categoryButtons = [...(categoryBar?.querySelectorAll(".category-btn") || [])];
 const categoryMonkey = document.getElementById("category-monkey");
 const categoryMonkeyTrack = categoryBar?.querySelector(".category-monkey-track");
