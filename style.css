@@ -629,3 +629,11 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 @media (max-width:700px) {
   .category-loop > .category-btn { min-width:120px; }
 }
+
+/* New game artwork panels */
+.plans .game-wukong { background:radial-gradient(circle at 50% 45%,#f5ead2,#d5c4a0 62%,#a99169) !important; }
+.plans .game-forza { background:linear-gradient(145deg,#f8f5e9,#e6eee9 58%,#f9dce8) !important; }
+.plans .game-uncharted { background:radial-gradient(circle at 50% 40%,#34414b,#15202a 55%,#0b1117) !important; }
+.plans .game-tomb-raider { background:radial-gradient(circle at 50% 40%,#e5e1cf,#c9c4ab 58%,#918d75) !important; }
+.plans .game-uncharted img { width:78%; }
+.plans .game-uncharted .uncharted-four { position:absolute; z-index:2; top:50%; right:7%; transform:translateY(-50%); color:#df3437; font-family:Impact,"Arial Narrow",sans-serif; font-size:66px; font-weight:900; line-height:.9; text-shadow:0 3px 12px rgba(0,0,0,.6); }
