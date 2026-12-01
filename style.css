@@ -605,7 +605,7 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 @media (max-width:700px) {
   .plans { scroll-margin-top:200px; }
   .category-bar { position:sticky; top:var(--mobile-category-top,190px); z-index:19; width:calc(100% - 24px); margin-bottom:4px; padding:6px; border-radius:13px; }
-  .category-track { overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-behavior:auto; touch-action:pan-x; }
+  .category-track { overflow-x:auto; overflow-y:hidden; scrollbar-width:none; scroll-behavior:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; touch-action:pan-x; }
   .category-track::-webkit-scrollbar { display:none; }
   .category-marquee { width:max-content; animation:none; transform:none; }
   .category-group { gap:6px; padding-right:6px; }

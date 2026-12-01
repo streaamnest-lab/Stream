@@ -211,8 +211,8 @@ const resumeMobileTickerSoon = () => {
 };
 categoryTrack?.addEventListener("pointerdown", stopMobileTicker);
 categoryTrack?.addEventListener("pointerup", resumeMobileTickerSoon);
-categoryTrack?.addEventListener("pointercancel", resumeMobileTickerSoon);
-categoryTrack?.addEventListener("touchstart", stopMobileTicker, { passive: true });
+categoryTrack?.addEventListener("touchstart", stopMobileTicker, { passive: true, capture: true });
+categoryTrack?.addEventListener("touchmove", stopMobileTicker, { passive: true, capture: true });
 categoryTrack?.addEventListener("touchend", resumeMobileTickerSoon, { passive: true });
 categoryTrack?.addEventListener("touchcancel", resumeMobileTickerSoon, { passive: true });
 startMobileTicker();
