@@ -79,6 +79,38 @@ document.getElementById("payment-confirm")?.addEventListener("click", () => {
 
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeCheckout(); });
 
+document.querySelectorAll(".faq details").forEach((item) => {
+  const summary = item.querySelector("summary");
+  const answer = item.querySelector(".faq-answer");
+  if (!summary || !answer) return;
+  summary.setAttribute("aria-expanded", String(item.open));
+  summary.addEventListener("click", (event) => {
+    event.preventDefault();
+    if (item.dataset.animating) return;
+    const opening = !item.open;
+    summary.setAttribute("aria-expanded", String(opening));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      item.open = opening;
+      return;
+    }
+
+    item.dataset.animating = "true";
+    const startHeight = opening ? 0 : answer.getBoundingClientRect().height;
+    if (opening) item.open = true;
+    answer.style.height = `${startHeight}px`;
+    const endHeight = opening ? answer.scrollHeight : 0;
+    const animation = answer.animate(
+      [{ height: `${startHeight}px`, opacity: opening ? 0 : 1 }, { height: `${endHeight}px`, opacity: opening ? 1 : 0 }],
+      { duration: 260, easing: "cubic-bezier(.2,.7,.2,1)" }
+    );
+    animation.onfinish = () => {
+      if (!opening) item.open = false;
+      answer.style.height = "";
+      delete item.dataset.animating;
+    };
+  });
+});
+
 const pricingPlans = {
   "Netflix Premium": [["₹199", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
   "Amazon Prime Video": [["₹120", "1 MONTH"], ["₹350", "6 MONTHS"], ["₹549", "YEARLY"]],
@@ -125,115 +157,142 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   updatePrice();
 });
 
-const addPlanFilter = (container, { label, categories, categoryMap, fallback }) => {
-  if (!container) return;
-
-  const categoryBar = document.createElement("div");
-  categoryBar.className = "category-bar";
-  categoryBar.setAttribute("aria-label", `${label} filters`);
-  categoryBar.innerHTML = [
-    `<button type="button" class="category-btn active" data-category="all">${label}</button>`,
-    ...categories.map(({ id, name, target }) => `<button type="button" class="category-btn" data-category="${id}"${target ? ` data-target="${target}"` : ""}>${name}</button>`)
-  ].join("");
-  container.before(categoryBar);
-
-  const cards = [...container.querySelectorAll(".plan-card")];
-  cards.forEach((card) => {
-    const title = card.querySelector("h3")?.textContent.trim();
-    card.dataset.category = categoryMap[title] || fallback;
+const categoryBar = document.querySelector(".category-bar");
+const categoryTrack = categoryBar?.querySelector(".category-track");
+if (categoryTrack) {
+  const originalButtons = [...categoryTrack.querySelectorAll(".category-btn")];
+  const marquee = document.createElement("div");
+  marquee.className = "category-marquee";
+  const firstGroup = document.createElement("div");
+  firstGroup.className = "category-group";
+  firstGroup.append(...originalButtons);
+  marquee.append(firstGroup);
+  for (let copy = 0; copy < 2; copy += 1) {
+    const clone = firstGroup.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    clone.querySelectorAll(".category-btn").forEach((button) => button.setAttribute("tabindex", "-1"));
+    marquee.append(clone);
+  }
+  categoryTrack.replaceChildren(marquee);
+}
+const categoryButtons = [...(categoryBar?.querySelectorAll(".category-btn") || [])];
+const categoryMonkey = document.getElementById("category-monkey");
+const categoryMonkeyTrack = categoryBar?.querySelector(".category-monkey-track");
+let monkeyFollowTimer = 0;
+let monkeyMomentTimer = 0;
+const placeCategoryMonkey = () => {
+  if (!categoryBar || !categoryMonkey || !categoryMonkeyTrack || !categoryButtons.length) return;
+  const trackRect = categoryMonkeyTrack.getBoundingClientRect();
+  const activeCategory = categoryButtons.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.category || "all";
+  const candidates = categoryButtons.filter((button) => button.dataset.category === activeCategory);
+  const visible = candidates.filter((button) => {
+    const rect = button.getBoundingClientRect();
+    return rect.right > trackRect.left && rect.left < trackRect.right;
   });
+  const pool = visible.length ? visible : candidates;
+  if (!pool.length) return;
+  const center = (trackRect.left + trackRect.right) / 2;
+  const target = pool.reduce((best, button) => {
+    const rect = button.getBoundingClientRect();
+    return Math.abs(rect.left + rect.width / 2 - center) < Math.abs(best.getBoundingClientRect().left + best.getBoundingClientRect().width / 2 - center) ? button : best;
+  });
+  const rect = target.getBoundingClientRect();
+  const x = rect.left + rect.width / 2 - trackRect.left - categoryMonkey.offsetWidth / 2;
+  categoryMonkey.style.setProperty("--monkey-x", `${Math.max(0, Math.min(trackRect.width - categoryMonkey.offsetWidth, x))}px`);
+};
+const stopMonkeyFollowing = () => {
+  window.clearInterval(monkeyFollowTimer);
+  monkeyFollowTimer = 0;
+};
+const startMonkeyFollowing = () => {
+  stopMonkeyFollowing();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden || categoryBar?.classList.contains("is-paused")) return;
+  monkeyFollowTimer = window.setInterval(placeCategoryMonkey, 50);
+};
+const showMonkeyMoment = (type) => {
+  if (!categoryMonkey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  categoryMonkey.classList.remove("blink", "wave");
+  void categoryMonkey.offsetWidth;
+  categoryMonkey.classList.add(type);
+  window.setTimeout(() => categoryMonkey.classList.remove(type), type === "blink" ? 220 : 1250);
+};
+const planCards = [...document.querySelectorAll(".plan-card")];
+const planSections = [...document.querySelectorAll(".plans")];
+const comboPlans = new Set(["Netflix + Prime", "Netflix + JioHotstar", "Ultimate Combo"]);
+const musicPlans = new Set(["Spotify Premium", "Apple Music"]);
 
-  categoryBar.addEventListener("click", (event) => {
-    const button = event.target.closest(".category-btn");
-    if (!button) return;
-    categoryBar.querySelectorAll(".category-btn").forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    if (button.dataset.target) {
-      document.querySelector(button.dataset.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    const category = button.dataset.category;
-    cards.forEach((card) => {
-      card.hidden = category !== "all" && card.dataset.category !== category;
-    });
+planCards.forEach((card) => {
+  const section = card.closest(".plans");
+  const title = card.querySelector("h3")?.textContent.trim();
+  card.dataset.category = section?.classList.contains("ai-plans")
+    ? "ai-tools"
+    : section?.classList.contains("game-plans")
+      ? "games"
+      : comboPlans.has(title)
+        ? "combo"
+        : musicPlans.has(title)
+          ? "music"
+          : title === "Canva Pro" ? "ai-tools" : "ott";
+});
+
+const applyCategory = (category) => {
+  planCards.forEach((card) => {
+    card.hidden = category !== "all" && card.dataset.category !== category;
+  });
+  planSections.forEach((section) => {
+    section.hidden = category !== "all" && !section.querySelector(".plan-card:not([hidden])");
   });
 };
 
-const ottCategories = [
-  { id: "ott", name: "OTT PLATFORMS" },
-  { id: "combo", name: "COMBO OFFERS" },
-  { id: "music", name: "MUSIC" },
-  { id: "ai-tools", name: "AI TOOLS", target: ".ai-plans" },
-  { id: "games", name: "GAMES", target: ".game-plans" }
-];
-const ottCategoryMap = {
-  "Netflix Premium": "ott",
-  "Amazon Prime Video": "ott",
-  "JioHotstar Premium": "ott",
-  "Canva Pro": "ott",
-  "ZEE5 Premium": "ott",
-  "SonyLIV Premium": "ott",
-  "Crunchyroll Premium": "ott",
-  "Netflix + Prime": "combo",
-  "Netflix + JioHotstar": "combo",
-  "Ultimate Combo": "combo",
-  "Spotify Premium": "music",
-  "Apple Music": "music"
+categoryBar?.addEventListener("click", (event) => {
+  const button = event.target.closest(".category-btn");
+  if (!button) return;
+  categoryButtons.forEach((item) => {
+    const selected = item.dataset.category === button.dataset.category;
+    item.classList.toggle("active", selected);
+    item.setAttribute("aria-pressed", String(selected));
+  });
+  placeCategoryMonkey();
+  categoryMonkey?.classList.remove("jump");
+  if (categoryMonkey && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    void categoryMonkey.offsetWidth;
+    categoryMonkey.classList.add("jump");
+    window.setTimeout(() => categoryMonkey.classList.remove("jump"), 460);
+  }
+  categoryBar.classList.add("is-paused");
+  applyCategory(button.dataset.category);
+  const destination = button.dataset.category === "ai-tools"
+    ? document.querySelector(".ai-plans")
+    : button.dataset.category === "games"
+      ? document.querySelector(".game-plans")
+      : document.querySelector("#plans");
+  destination?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+categoryBar?.addEventListener("pointerenter", stopMonkeyFollowing);
+categoryBar?.addEventListener("pointerleave", () => { placeCategoryMonkey(); startMonkeyFollowing(); });
+categoryBar?.addEventListener("focusin", stopMonkeyFollowing);
+categoryBar?.addEventListener("focusout", () => { placeCategoryMonkey(); startMonkeyFollowing(); });
+categoryBar?.addEventListener("scroll", placeCategoryMonkey, { passive: true });
+window.addEventListener("resize", placeCategoryMonkey, { passive: true });
+document.addEventListener("visibilitychange", () => document.hidden ? stopMonkeyFollowing() : startMonkeyFollowing());
+placeCategoryMonkey();
+window.setTimeout(placeCategoryMonkey, 250);
+startMonkeyFollowing();
+const scheduleMonkeyMoment = () => {
+  window.clearTimeout(monkeyMomentTimer);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  monkeyMomentTimer = window.setTimeout(() => {
+    if (!document.hidden && !categoryBar?.matches(":hover, :focus-within")) showMonkeyMoment(Math.random() < .65 ? "blink" : "wave");
+    scheduleMonkeyMoment();
+  }, 5200 + Math.random() * 4800);
 };
-addPlanFilter(document.querySelector("#plans > .plan-container"), {
-  label: "ALL PLANS",
-  categories: ottCategories,
-  categoryMap: ottCategoryMap,
-  fallback: "ott"
-});
-
-addPlanFilter(document.querySelector(".ai-plans .plan-container"), {
-  label: "ALL AI TOOLS",
-  categories: [
-    { id: "assistants", name: "AI ASSISTANTS" },
-    { id: "creative", name: "CREATIVE TOOLS" },
-    { id: "productivity", name: "PRODUCTIVITY" }
-  ],
-  categoryMap: {
-    "Claude Pro": "assistants",
-    "GPT Plus": "assistants",
-    "Grok Plus": "assistants",
-    "Gemini": "assistants",
-    "Canva Pro": "creative",
-    "Lovable Pro Lite": "creative",
-    "Picsart": "creative",
-    "ElevenLabs": "creative",
-    "Alight Motion": "creative",
-    "Grammarly": "productivity",
-    "Duolingo Super Plan": "productivity"
-  },
-  fallback: "assistants"
-});
-
-addPlanFilter(document.querySelector(".game-plans .plan-container"), {
-  label: "ALL GAMES",
-  categories: [
-    { id: "adventure", name: "ACTION & ADVENTURE" },
-    { id: "open-world", name: "OPEN WORLD" },
-    { id: "sports", name: "SPORTS" }
-  ],
-  categoryMap: {
-    "GTA 5": "open-world",
-    "Spider-Man 2": "adventure",
-    "The Last of Us Part I": "adventure",
-    "The Last of Us Part II": "adventure",
-    "Ghost of Tsushima": "adventure",
-    "Spider-Man Remastered": "adventure",
-    "Spider-Man Miles Morales": "adventure",
-    "God of War Ragnarök": "adventure",
-    "Red Dead Redemption 2": "open-world",
-    "Days Gone": "adventure",
-    "WWE 2K26": "sports",
-    "Hogwarts Legacy": "adventure",
-    "FIFA 25": "sports"
-  },
-  fallback: "adventure"
-});
+scheduleMonkeyMoment();
+window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", (event) => event.matches ? stopMonkeyFollowing() : startMonkeyFollowing());
+categoryBar?.addEventListener("touchstart", () => categoryBar.classList.add("touch-paused"), { passive: true });
+categoryBar?.addEventListener("touchend", () => {
+  window.setTimeout(() => categoryBar.classList.remove("touch-paused"), 1200);
+}, { passive: true });
+categoryBar?.addEventListener("touchcancel", () => categoryBar.classList.remove("touch-paused"), { passive: true });
 if (window.matchMedia("(pointer: fine)").matches) {
   document.querySelectorAll(".plan-card").forEach((card) => {
     card.addEventListener("pointermove", (event) => {
