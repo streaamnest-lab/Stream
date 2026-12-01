@@ -632,3 +632,12 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 @media (prefers-reduced-motion:reduce) {
   .category-monkey,.category-monkey.jump,.category-monkey.blink .monkey-eye,.category-monkey.wave .monkey-arm { animation:none !important; transition:none !important; }
 }
+
+/* Safari can let the mascot's entrance and float animations compete over
+   transform. Keep the mobile entrance to opacity so the float stays smooth. */
+@media (max-width:700px) {
+  .hero > .hero-mascot {
+    animation:mascot-mobile-enter .8s ease both, mascot-float 5.8s ease-in-out 1s infinite;
+  }
+}
+@keyframes mascot-mobile-enter { from { opacity:0; } to { opacity:1; } }
