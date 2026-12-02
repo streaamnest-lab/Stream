@@ -112,8 +112,8 @@ document.querySelectorAll(".faq details").forEach((item) => {
 });
 
 const pricingPlans = {
-  "Netflix Premium": [["₹199", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
-  "Amazon Prime Video": [["₹120", "1 MONTH"], ["₹350", "6 MONTHS"], ["₹549", "YEARLY"]],
+  "Netflix Premium": [["₹165", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
+  "Amazon Prime Video": [["₹99", "1 MONTH"], ["₹350", "6 MONTHS"], ["₹549", "YEARLY"]],
   "JioHotstar Premium": [["₹169", "1 MONTH"], ["₹349", "3 MONTHS"], ["₹659", "6 MONTHS"], ["₹1050", "YEARLY"]],
   "Canva Pro": [["₹75", "1 MONTH"], ["₹249", "YEARLY"]],
   "ZEE5 Premium": [["₹75", "1 MONTH"], ["₹169", "3 MONTHS"], ["₹269", "6 MONTHS"], ["₹359", "YEARLY"]],
