@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 1280" role="img" aria-labelledby="title">
+  <title id="title">StreeamNest</title>
+  <image x="0" y="0" width="1280" height="1280" preserveAspectRatio="xMidYMid slice" xlink:href="streamnest-logo-new.jpeg" />
+  <defs>
+    <linearGradient id="wordmark-backdrop" x1="0" x2="1">
+      <stop offset="0" stop-color="#020202" stop-opacity="1" />
+      <stop offset=".5" stop-color="#020202" stop-opacity="1" />
+      <stop offset="1" stop-color="#020202" stop-opacity="1" />
+    </linearGradient>
+    <filter id="wordmark-glow" x="-10%" y="-35%" width="120%" height="180%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur" />
+      <feFlood flood-color="#f20d24" flood-opacity=".55" result="glow" />
+      <feComposite in="glow" in2="blur" operator="in" result="shadow" />
+      <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+    </filter>
+  </defs>
+  <rect x="35" y="514" width="1210" height="164" rx="8" fill="url(#wordmark-backdrop)" />
+  <path d="M72 516H1208 M72 676H1208" stroke="#ed1025" stroke-width="3" opacity=".9" />
+  <text x="640" y="638" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="112" font-weight="900" font-style="italic" letter-spacing="-3" filter="url(#wordmark-glow)"><tspan fill="#f5f4f3">STREEAM</tspan><tspan fill="#ed1025">NEST</tspan></text>
+</svg>

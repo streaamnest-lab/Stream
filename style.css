@@ -335,7 +335,7 @@ nav { gap:46px; } nav a { color:#f1f1f1; font-size:16px; font-weight:600; } nav 
 @media (max-width:900px) { header { width:calc(100% - 32px); min-height:84px; }.logo { font-size:22px; }.logo img { width:43px; height:43px; } nav { gap:18px; } .hero { min-height:600px; padding-top:88px; }.hero-copy { width:55%; margin-left:38px; }.hero h1 { font-size:clamp(45px,7vw,67px); }.hero-mascot { top:72px; right:-3%; width:45%; height:510px; } }
 @media (max-width:700px) { header { min-height:70px; width:calc(100% - 28px); }.hero { min-height:0; padding:58px 20px 14px; text-align:center; background:#020202; }.hero-copy { width:100%; margin:0; text-align:center; }.hero .small-title { font-size:11px; }.hero h1 { margin-inline:auto; font-size:clamp(46px,13vw,65px); letter-spacing:-3px; }.description { margin-inline:auto; font-size:16px; }.hero-buttons { justify-content:center; }.hero-mascot { position:relative; top:auto; right:auto; width:min(100%,500px); height:520px; margin:18px auto -20px; }.mascot-halo { left:12%; width:76%; }.ott-float { opacity:.06; } }
 
-/* Homepage layout matched to the supplied StreamNest reference. */
+/* Homepage layout matched to the supplied StreeamNest reference. */
 :root { --bg:#030303; --panel:#080808; --line:rgba(232,20,34,.33); --red:#eb1020; --muted:#b8b8bc; }
 body { background:#030303; }
 header { width:min(1380px,calc(100% - 64px)); min-height:98px; padding:0; }

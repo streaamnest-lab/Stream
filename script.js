@@ -71,7 +71,7 @@ document.getElementById("payment-confirm")?.addEventListener("click", () => {
   if (!activeOrder) return;
   const duration = activeOrder.duration ? ` (${activeOrder.duration})` : "";
   const message = encodeURIComponent(
-    `Hi StreamNest!\n\nI have paid for: ${activeOrder.plan}${duration}\nAmount: ₹${activeOrder.amount}\nUPI ID: ${upiId}\n\nI will attach my payment screenshot here. Please confirm my order.`
+    `Hi StreeamNest!\n\nI have paid for: ${activeOrder.plan}${duration}\nAmount: ₹${activeOrder.amount}\nUPI ID: ${upiId}\n\nI will attach my payment screenshot here. Please confirm my order.`
   );
   window.open(`https://wa.me/${whatsappNumber}?text=${message}`, "_blank", "noopener,noreferrer");
   closeCheckout();
@@ -359,6 +359,6 @@ revealHashTarget();
 window.addEventListener("hashchange", revealHashTarget);
 
 document.querySelector(".contact button")?.addEventListener("click", () => {
-  const message = encodeURIComponent("Hi StreamNest! I need help choosing a plan.");
+  const message = encodeURIComponent("Hi StreeamNest! I need help choosing a plan.");
   window.open(`https://wa.me/${whatsappNumber}?text=${message}`, "_blank", "noopener,noreferrer");
 });
