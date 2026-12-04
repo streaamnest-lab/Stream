@@ -648,6 +648,16 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
   .category-monkey { animation:none; }
 }
 
+/* Keep account actions easy to find on narrow screens. */
+@media (max-width:700px) {
+  header .auth-actions {
+    flex:0 0 100%;
+    justify-content:center;
+    width:100%;
+    margin:4px 0 2px;
+  }
+}
+
 /* Safari can let the mascot's entrance and float animations compete over
    transform. Keep the mobile entrance to opacity so the float stays smooth. */
 @media (max-width:700px) {
