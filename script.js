@@ -68,6 +68,62 @@ const setAuthMessage = (message = "", kind = "") => {
   authMessage.dataset.success = String(kind === "success");
 };
 
+const accountDetailName = document.getElementById("account-detail-name");
+const accountDetailEmail = document.getElementById("account-detail-email");
+const accountDetailPhone = document.getElementById("account-detail-phone");
+const accountDetailUid = document.getElementById("account-detail-uid");
+const accountDetailCreated = document.getElementById("account-detail-created");
+const accountDetailVerified = document.getElementById("account-detail-verified");
+const accountDetailStatus = document.getElementById("account-detail-status");
+const accountReloads = new Map();
+
+const formatAccountDate = (value) => {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not available";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+};
+
+const renderAccountDetails = (user) => {
+  if (!user) return;
+  accountDetailName.textContent = user.displayName?.trim() || "Not provided";
+  accountDetailEmail.textContent = user.email || "Not provided";
+  accountDetailPhone.textContent = user.phoneNumber || "Not provided";
+  accountDetailUid.textContent = user.uid || "Not available";
+  accountDetailCreated.textContent = formatAccountDate(user.metadata?.creationTime);
+  accountDetailVerified.textContent = user.email ? (user.emailVerified ? "Verified" : "Not verified") : "Not applicable";
+  accountDetailVerified.dataset.state = user.email && user.emailVerified ? "success" : "pending";
+};
+
+const loadAccountDetails = (user) => {
+  renderAccountDetails(user);
+  accountDetailStatus.textContent = "Checking…";
+  accountDetailStatus.dataset.state = "loading";
+  const existingReload = accountReloads.get(user.uid);
+  if (existingReload) return;
+
+  const reload = user.reload()
+    .then(() => {
+      if (currentUser?.uid !== user.uid) return;
+      renderAccountDetails(user);
+      authVerification.hidden = user.emailVerified;
+      accountDetailStatus.textContent = "Active";
+      accountDetailStatus.dataset.state = "success";
+    })
+    .catch((error) => {
+      if (currentUser?.uid !== user.uid) return;
+      if (error.code === "auth/user-disabled") {
+        accountDetailStatus.textContent = "Blocked";
+        accountDetailStatus.dataset.state = "blocked";
+      } else {
+        accountDetailStatus.textContent = "Unable to verify";
+        accountDetailStatus.dataset.state = "pending";
+      }
+    })
+    .finally(() => accountReloads.delete(user.uid));
+  accountReloads.set(user.uid, reload);
+};
+
 const setAuthMode = (mode) => {
   authMode = mode;
   const creating = mode === "signup";
@@ -113,6 +169,7 @@ const updateAuthState = (user) => {
     authVerification.hidden = user.emailVerified;
     authFormView.hidden = true;
     authAccountView.hidden = false;
+    loadAccountDetails(user);
   } else {
     authFormView.hidden = false;
     authAccountView.hidden = true;

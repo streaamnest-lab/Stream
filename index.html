@@ -140,6 +140,23 @@
         <div class="auth-links"><button type="button" id="auth-mode-toggle">Create an account</button><button type="button" id="auth-reset">Forgot password?</button></div>
       </div>
       <div id="auth-account-view" hidden>
+        <section class="account-details-card" aria-labelledby="account-details-title">
+          <div class="account-details-heading">
+            <span class="account-details-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 19 6v5.1c0 4.6-2.9 7.7-7 9.4-4.1-1.7-7-4.8-7-9.4V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <div><h3 id="account-details-title">Account Details</h3><p>Your registered StreamNest account</p></div>
+          </div>
+          <dl class="account-details-grid">
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 20v-1.6a6.5 6.5 0 0 1 13 0V20"/></svg>Full Name</dt><dd id="account-detail-name">Loading…</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 5.5L19.5 7"/></svg>Email Address</dt><dd id="account-detail-email">Loading…</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M7 3.5h3l1.5 4-2 1.7a15 15 0 0 0 5.3 5.3l1.7-2 4 1.5v3c0 1.1-.9 2-2 2A15.5 15.5 0 0 1 5 5.5c0-1.1.9-2 2-2Z"/></svg>Phone Number</dt><dd id="account-detail-phone">Loading…</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="8" cy="8" r="3"/><path d="M3.5 19v-1a4.5 4.5 0 0 1 9 0v1M15 8h5m-2.5-2.5v5"/></svg>User ID</dt><dd class="account-detail-uid" id="account-detail-uid">Loading…</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/></svg>Account Created</dt><dd id="account-detail-created">Loading…</dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3.5 19 6v5.1c0 4.6-2.9 7.7-7 9.4-4.1-1.7-7-4.8-7-9.4V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>Email Verification</dt><dd><span class="account-detail-badge" id="account-detail-verified" data-state="loading">Checking…</span></dd></div>
+            <div><dt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Account Status</dt><dd><span class="account-detail-badge" id="account-detail-status" data-state="loading">Checking…</span></dd></div>
+          </dl>
+        </section>
         <p class="auth-account-email" id="auth-account-email"></p>
         <div id="auth-verification" class="auth-verification" hidden>
           <p>Verify your email before placing an order. Open the link we sent, then refresh your verification status here.</p>

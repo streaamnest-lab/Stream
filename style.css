@@ -684,3 +684,24 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 .plans .game-assassins span small { display:block; margin-top:5px; color:#e9b46e; font-size:.52em; letter-spacing:.3em; }
 .plans .game-uncharted img { width:78%; }
 .plans .game-uncharted .uncharted-four { position:absolute; z-index:2; top:50%; right:7%; transform:translateY(-50%); color:#df3437; font-family:Impact,"Arial Narrow",sans-serif; font-size:66px; font-weight:900; line-height:.9; text-shadow:0 3px 12px rgba(0,0,0,.6); }
+
+/* Signed-in customer account details inside the existing account modal. */
+.account-details-card { margin:0 0 17px; padding:18px; border:1px solid rgba(243,19,27,.32); border-radius:15px; background:linear-gradient(145deg,rgba(29,32,39,.96),rgba(13,15,19,.98)); box-shadow:0 12px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035); }
+.account-details-heading { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.account-details-heading-icon { display:grid; flex:0 0 40px; place-items:center; width:40px; height:40px; border:1px solid rgba(243,19,27,.34); border-radius:12px; background:rgba(229,9,20,.12); }
+.account-details-heading-icon svg { width:22px; height:22px; stroke:#ff525b; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.account-details-heading h3 { margin:0 0 3px; color:#fff; font-size:16px; letter-spacing:-.25px; }
+.account-details-heading p { margin:0; color:#969eaa; font-size:11px; }
+.account-details-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+.account-details-grid > div { min-width:0; padding:11px 12px; border:1px solid rgba(255,255,255,.07); border-radius:10px; background:rgba(5,7,10,.42); }
+.account-details-grid dt { display:flex; align-items:center; gap:7px; margin-bottom:7px; color:#aab2bd; font-size:10px; font-weight:700; letter-spacing:.35px; text-transform:uppercase; }
+.account-details-grid dt svg { flex:0 0 14px; width:14px; height:14px; stroke:#f34b54; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
+.account-details-grid dd { min-width:0; margin:0; color:#f4f5f7; font-size:12px; font-weight:650; line-height:1.45; overflow-wrap:anywhere; }
+.account-details-grid .account-detail-uid { color:#c0c6cf; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:10px; }
+.account-detail-badge { display:inline-flex; align-items:center; min-height:22px; padding:3px 8px; border:1px solid #3d4652; border-radius:999px; color:#ccd1d8; background:#20252c; font-size:10px; font-weight:800; }
+.account-detail-badge[data-state="success"] { border-color:rgba(63,190,126,.34); color:#80e2ad; background:rgba(37,127,80,.17); }
+.account-detail-badge[data-state="pending"] { border-color:rgba(255,184,74,.32); color:#f6c879; background:rgba(145,97,23,.16); }
+.account-detail-badge[data-state="blocked"] { border-color:rgba(255,81,90,.42); color:#ff8d93; background:rgba(140,24,31,.2); }
+.account-detail-badge[data-state="loading"] { color:#abb2bc; }
+.account-details-card + .auth-account-email { margin-top:0; }
+@media (max-width:480px) { .account-details-card { padding:14px; }.account-details-grid { grid-template-columns:1fr; gap:8px; }.account-details-grid > div { padding:10px 11px; } }
