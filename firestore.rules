@@ -1,0 +1,45 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function verifiedOwner(userId) {
+      return signedInAs(userId) && request.auth.token.email_verified == true;
+    }
+
+    match /users/{userId}/orders/{orderId} {
+      // A verified account can create only its own well-formed pending order.
+      allow create: if verifiedOwner(userId)
+        && request.resource.data.keys().hasAll([
+          'plan', 'amount', 'currency', 'duration', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'plan', 'amount', 'currency', 'duration', 'status', 'createdAt'
+        ])
+        && request.resource.data.plan is string
+        && request.resource.data.plan.size() > 0
+        && request.resource.data.plan.size() <= 120
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 100000
+        && request.resource.data.currency == 'INR'
+        && request.resource.data.duration is string
+        && request.resource.data.duration.size() <= 40
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.createdAt == request.time;
+
+      // Users can read only orders under their own UID. Client edits/deletes
+      // are denied so order status cannot be self-approved or altered.
+      allow get, list: if signedInAs(userId);
+      allow update, delete: if false;
+    }
+
+    // No profile or top-level documents are currently used by the site.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

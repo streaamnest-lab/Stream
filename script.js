@@ -1,3 +1,19 @@
+import {
+  addDoc,
+  auth,
+  authPersistenceReady,
+  collection,
+  createUserWithEmailAndPassword,
+  db,
+  onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  serverTimestamp,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile
+} from "./firebase.js";
+
 const whatsappNumber = "918921945009";
 const splashScreen = document.getElementById("splash-screen");
 const splashStage = splashScreen?.querySelector(".splash-stage");
@@ -28,6 +44,183 @@ const checkoutAmount = document.getElementById("checkout-amount");
 const paymentQr = document.getElementById("payment-qr");
 let activeOrder = null;
 
+const authModal = document.getElementById("auth-modal");
+const authTrigger = document.getElementById("auth-trigger");
+const signupTrigger = document.getElementById("signup-trigger");
+const authForm = document.getElementById("auth-form");
+const authFormView = document.getElementById("auth-form-view");
+const authAccountView = document.getElementById("auth-account-view");
+const authNameField = document.getElementById("auth-name-field");
+const authName = document.getElementById("auth-name");
+const authEmail = document.getElementById("auth-email");
+const authPassword = document.getElementById("auth-password");
+const authSubmit = document.getElementById("auth-submit");
+const authModeToggle = document.getElementById("auth-mode-toggle");
+const authMessage = document.getElementById("auth-message");
+const authVerification = document.getElementById("auth-verification");
+let currentUser = null;
+let authReady = false;
+let authMode = "signin";
+
+const setAuthMessage = (message = "", kind = "") => {
+  authMessage.textContent = message;
+  authMessage.dataset.error = String(kind === "error");
+  authMessage.dataset.success = String(kind === "success");
+};
+
+const setAuthMode = (mode) => {
+  authMode = mode;
+  const creating = mode === "signup";
+  authNameField.hidden = !creating;
+  authName.required = creating;
+  authPassword.autocomplete = creating ? "new-password" : "current-password";
+  document.getElementById("auth-title").textContent = creating ? "Create your account" : "Sign in to StreamNest";
+  authSubmit.textContent = creating ? "Create Account" : "Sign In";
+  authModeToggle.textContent = creating ? "Already have an account? Sign in" : "Create an account";
+  setAuthMessage();
+};
+
+const openAuth = (message = "") => {
+  authModal.classList.add("open");
+  authModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("auth-open");
+  setAuthMessage(message);
+  if (currentUser) {
+    authFormView.hidden = true;
+    authAccountView.hidden = false;
+  } else {
+    authFormView.hidden = false;
+    authAccountView.hidden = true;
+    authEmail.focus();
+  }
+};
+
+const closeAuth = () => {
+  authModal.classList.remove("open");
+  authModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("auth-open");
+};
+
+const updateAuthState = (user) => {
+  currentUser = user;
+  authReady = true;
+  authTrigger.disabled = false;
+  signupTrigger.disabled = false;
+  authTrigger.textContent = user ? "Account" : "Login";
+  signupTrigger.hidden = Boolean(user);
+  if (user) {
+    document.getElementById("auth-account-email").textContent = user.email || "Signed in";
+    authVerification.hidden = user.emailVerified;
+    authFormView.hidden = true;
+    authAccountView.hidden = false;
+  } else {
+    authFormView.hidden = false;
+    authAccountView.hidden = true;
+    setAuthMode("signin");
+  }
+};
+
+authTrigger.addEventListener("click", () => {
+  if (!currentUser) setAuthMode("signin");
+  openAuth();
+});
+signupTrigger.addEventListener("click", () => {
+  if (!currentUser) setAuthMode("signup");
+  openAuth();
+});
+document.querySelectorAll("[data-close-auth]").forEach((button) => button.addEventListener("click", closeAuth));
+authModeToggle.addEventListener("click", () => setAuthMode(authMode === "signup" ? "signin" : "signup"));
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!authForm.reportValidity()) return;
+  authSubmit.disabled = true;
+  setAuthMessage(authMode === "signup" ? "Creating your account…" : "Signing in…");
+  try {
+    await authPersistenceReady;
+    const email = authEmail.value.trim();
+    if (authMode === "signup") {
+      const credential = await createUserWithEmailAndPassword(auth, email, authPassword.value);
+      await updateProfile(credential.user, { displayName: authName.value.trim() });
+      await sendEmailVerification(credential.user);
+      updateAuthState(credential.user);
+      setAuthMessage("Account created. Check your email and verify it before ordering.", "success");
+    } else {
+      const credential = await signInWithEmailAndPassword(auth, email, authPassword.value);
+      updateAuthState(credential.user);
+      setAuthMessage(credential.user.emailVerified ? "You’re signed in." : "Please verify your email before ordering.", credential.user.emailVerified ? "success" : "");
+    }
+    authPassword.value = "";
+  } catch (error) {
+    const messages = {
+      "auth/email-already-in-use": "An account already exists for this email. Sign in instead.",
+      "auth/invalid-credential": "The email or password is incorrect.",
+      "auth/invalid-email": "Enter a valid email address.",
+      "auth/weak-password": "Use a stronger password with at least 6 characters.",
+      "auth/too-many-requests": "Too many attempts. Wait a while and try again."
+    };
+    setAuthMessage(messages[error.code] || "We couldn’t complete that request. Please try again.", "error");
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+
+document.getElementById("auth-reset").addEventListener("click", async () => {
+  const email = authEmail.value.trim();
+  if (!email) {
+    setAuthMessage("Enter your email address first, then choose Forgot password.", "error");
+    authEmail.focus();
+    return;
+  }
+  try {
+    await authPersistenceReady;
+    await sendPasswordResetEmail(auth, email);
+    setAuthMessage("If an account exists for that email, a password reset link has been sent.", "success");
+  } catch {
+    setAuthMessage("We couldn’t send a reset link. Check the email address and try again.", "error");
+  }
+});
+
+document.getElementById("auth-resend-verification").addEventListener("click", async () => {
+  if (!auth.currentUser) return;
+  try {
+    await sendEmailVerification(auth.currentUser);
+    setAuthMessage("Verification email sent. Check your inbox.", "success");
+  } catch {
+    setAuthMessage("We couldn’t send a verification email. Please wait a moment and try again.", "error");
+  }
+});
+
+document.getElementById("auth-refresh-verification").addEventListener("click", async () => {
+  if (!auth.currentUser) return;
+  try {
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    updateAuthState(auth.currentUser);
+    setAuthMessage(auth.currentUser.emailVerified ? "Email verified. You can place an order." : "We haven’t received verification yet. Open the email link, then try again.", auth.currentUser.emailVerified ? "success" : "");
+  } catch {
+    setAuthMessage("We couldn’t refresh your account status. Try again.", "error");
+  }
+});
+
+document.getElementById("auth-signout").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    setAuthMessage("You’re signed out.", "success");
+  } catch {
+    setAuthMessage("We couldn’t sign out. Please try again.", "error");
+  }
+});
+
+authPersistenceReady
+  .then(() => onAuthStateChanged(auth, updateAuthState))
+  .catch(() => {
+    authReady = true;
+    authTrigger.disabled = false;
+    signupTrigger.disabled = false;
+    setAuthMessage("Authentication couldn’t start. Check your connection and reload the page.", "error");
+  });
+
 const closeCheckout = () => {
   checkoutModal?.classList.remove("open");
   checkoutModal?.setAttribute("aria-hidden", "true");
@@ -40,15 +233,28 @@ document.querySelectorAll("[data-close-checkout]").forEach((button) => {
 
 document.querySelectorAll("[data-plan]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (!authReady) {
+      openAuth("Checking your sign-in status. Try again in a moment.");
+      return;
+    }
+    if (!currentUser) {
+      openAuth("Sign in and verify your email to place an order.");
+      return;
+    }
+    if (!currentUser.emailVerified) {
+      openAuth("Verify your email before placing an order.");
+      return;
+    }
     const card = button.closest(".plan-card");
     const plan = card.querySelector("h3")?.textContent.trim() || button.dataset.plan;
     const selectedDuration = card.querySelector(".plan-duration")?.value || "";
     const priceText = selectedDuration || card.querySelector(".price")?.textContent || "";
-    const amount = priceText.match(/\d+/)?.[0] || "0";
+    const amount = priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
     const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price span")?.textContent.replace("/", "").trim() || "";
     activeOrder = { plan, amount, duration };
     checkoutPlan.textContent = duration ? `${plan} · ${duration}` : plan;
     checkoutAmount.textContent = `₹${amount}`;
+    document.getElementById("order-save-status").textContent = "";
     paymentQr.src = "assets/payment-qr.png";
     paymentQr.alt = `UPI QR code for ${plan}, ₹${amount}`;
     checkoutModal.classList.add("open");
@@ -67,17 +273,48 @@ document.getElementById("copy-upi")?.addEventListener("click", async (event) => 
   }
 });
 
-document.getElementById("payment-confirm")?.addEventListener("click", () => {
-  if (!activeOrder) return;
+document.getElementById("payment-confirm")?.addEventListener("click", async (event) => {
+  if (!activeOrder || !currentUser?.emailVerified) return;
   const duration = activeOrder.duration ? ` (${activeOrder.duration})` : "";
   const message = encodeURIComponent(
     `Hi StreeamNest!\n\nI have paid for: ${activeOrder.plan}${duration}\nAmount: ₹${activeOrder.amount}\nUPI ID: ${upiId}\n\nI will attach my payment screenshot here. Please confirm my order.`
   );
-  window.open(`https://wa.me/${whatsappNumber}?text=${message}`, "_blank", "noopener,noreferrer");
-  closeCheckout();
+  const confirmButton = event.currentTarget;
+  const status = document.getElementById("order-save-status");
+  const whatsappWindow = window.open("about:blank", "_blank");
+  if (whatsappWindow) whatsappWindow.opener = null;
+  confirmButton.disabled = true;
+  status.textContent = "Saving your order…";
+  try {
+    await addDoc(collection(db, "users", currentUser.uid, "orders"), {
+      plan: activeOrder.plan,
+      amount: Number(activeOrder.amount),
+      currency: "INR",
+      duration: activeOrder.duration,
+      status: "submitted",
+      createdAt: serverTimestamp()
+    });
+    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${message}`;
+    if (whatsappWindow) {
+      whatsappWindow.location.replace(whatsappUrl);
+    } else {
+      window.location.assign(whatsappUrl);
+    }
+    closeCheckout();
+  } catch {
+    whatsappWindow?.close();
+    status.textContent = "We couldn’t save your order. Check your connection and try again.";
+  } finally {
+    confirmButton.disabled = false;
+  }
 });
 
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeCheckout(); });
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeCheckout();
+    closeAuth();
+  }
+});
 
 document.querySelectorAll(".faq details").forEach((item) => {
   const summary = item.querySelector("summary");
