@@ -331,6 +331,18 @@ const loadOrders = async () => {
   ordersRetry.hidden = true;
   renderOrderState("Loading your orders…", "orders-loading");
   try {
+    // Refresh both the Auth user record and its token before querying rules
+    // that require the email_verified claim. This avoids a stale-token race
+    // when the account was verified in another tab or just finished sign-in.
+    await user.reload();
+    if (!user.emailVerified) {
+      closeOrders();
+      openAuth("Verify your email before viewing orders.");
+      return;
+    }
+    await user.getIdToken(true);
+    if (currentUser?.uid !== user.uid) return;
+
     const ordersQuery = query(
       collection(db, "users", user.uid, "orders"),
       orderBy("createdAt", "desc"),
@@ -339,9 +351,17 @@ const loadOrders = async () => {
     const result = await getDocs(ordersQuery);
     if (currentUser?.uid !== user.uid) return;
     renderOrders(result.docs);
-  } catch {
+  } catch (error) {
     if (currentUser?.uid !== user.uid) return;
-    renderOrderState("We couldn’t load your orders. Check your connection and try again.", "orders-error");
+    console.error("Unable to load StreamNest orders:", error?.code || "unknown");
+    const message = error?.code === "permission-denied"
+      ? "This account can’t access these orders. Sign in with the verified account that placed them, then try again."
+      : error?.code === "failed-precondition"
+        ? "The order query needs a Firestore index. Contact StreamNest support."
+        : error?.code === "unavailable"
+          ? "Firestore is temporarily unavailable. Check your connection and try again."
+          : "We couldn’t load your orders. Check your connection and try again.";
+    renderOrderState(message, "orders-error");
     ordersRetry.hidden = false;
   }
 };
