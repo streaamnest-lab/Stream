@@ -694,17 +694,18 @@ header #primary-nav,header .auth-actions { display:none !important; }
 .orders-modal { position:fixed; inset:0; z-index:120; display:grid; place-items:center; padding:18px; opacity:0; visibility:hidden; transition:opacity .22s ease,visibility .22s ease; }
 .orders-modal.open { opacity:1; visibility:visible; }
 .orders-backdrop { position:absolute; inset:0; width:100%; height:100%; border:0; background:rgba(0,0,0,.76); backdrop-filter:blur(7px); cursor:pointer; }
-.orders-panel { position:relative; z-index:1; display:flex; width:min(560px,100%); max-height:min(760px,90dvh); flex-direction:column; padding:28px; border:1px solid rgba(243,19,27,.42); border-radius:22px; background:linear-gradient(145deg,#181c23,#0a0c10); color:#fff; box-shadow:0 24px 70px rgba(0,0,0,.68),0 0 30px rgba(243,19,27,.12); transform:translateY(12px) scale(.98); transition:transform .22s ease; }
+.orders-panel { position:relative; z-index:1; display:flex; width:min(560px,100%); min-height:0; max-height:min(760px,90dvh); flex-direction:column; padding:28px; border:1px solid rgba(243,19,27,.42); border-radius:22px; background:linear-gradient(145deg,#181c23,#0a0c10); color:#fff; box-shadow:0 24px 70px rgba(0,0,0,.68),0 0 30px rgba(243,19,27,.12); transform:translateY(12px) scale(.98); transition:transform .22s ease; }
 .orders-modal.open .orders-panel { transform:translateY(0) scale(1); }
 .orders-close { position:absolute; top:14px; right:14px; display:grid; width:34px; height:34px; place-items:center; border:1px solid #353b44; border-radius:50%; background:#171b21; color:#fff; font-size:24px; cursor:pointer; }
 .orders-panel h2 { margin:5px 0 5px; font-size:27px; letter-spacing:-.7px; }
 .orders-intro { margin:0 0 18px; color:#9ca4ae; font-size:13px; }
-.orders-list { display:grid; min-height:120px; gap:10px; overflow:auto; overscroll-behavior:contain; padding:2px 3px 2px 0; }
+.orders-list { display:grid; flex:1 1 auto; min-height:120px; gap:10px; overflow:auto; overscroll-behavior:contain; padding:2px 3px 2px 0; }
 .orders-state { align-self:center; margin:auto; padding:28px 14px; color:#b9c0c9; font-size:14px; line-height:1.6; text-align:center; }
 .orders-loading::before { display:block; width:22px; height:22px; margin:0 auto 12px; border:2px solid rgba(255,255,255,.18); border-top-color:#f33b44; border-radius:50%; content:""; animation:orders-spin .8s linear infinite; }
 @keyframes orders-spin { to { transform:rotate(360deg); } }
 .orders-empty::before { display:block; margin-bottom:7px; color:#ef3942; font-size:24px; content:"▤"; }
 .orders-error { color:#ff8b90; }
+.orders-partial-warning { margin:0; padding:8px 10px; border:1px solid rgba(255,139,144,.24); border-radius:9px; color:#ffb1b5; font-size:12px; }
 .order-history-card { padding:15px; border:1px solid rgba(255,255,255,.09); border-radius:13px; background:linear-gradient(145deg,#15191f,#101216); }
 .order-history-heading,.order-history-meta,.order-history-footer { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .order-history-heading strong { color:#fff; font-size:14px; line-height:1.45; }
@@ -726,8 +727,11 @@ header #primary-nav,header .auth-actions { display:none !important; }
   .orders-loading::before { animation:none; }
 }
 @media (max-width:480px) {
-  .orders-panel { padding:24px 17px 18px; border-radius:18px; }
+  .orders-panel { width:100%; max-height:calc(100dvh - 36px); padding:24px 17px 18px; border-radius:18px; }
   .orders-panel h2 { font-size:24px; }
+  .order-history-heading { flex-wrap:wrap; }
+  .order-history-heading strong { min-width:0; overflow-wrap:anywhere; }
+  .order-history-footer { flex-wrap:wrap; }
 }
 
 /* Safari can let the mascot's entrance and float animations compete over
@@ -817,3 +821,83 @@ header #primary-nav,header .auth-actions { display:none !important; }
 #admin-settings-status { color:#8de2b0; font-size:12px; }
 @media (max-width:520px) { .checkout-modal { padding:10px; }.checkout-panel { max-height:calc(100dvh - 20px); padding:22px 16px 16px; border-radius:18px; }.payment-qr-wrap { padding:11px; }.payment-qr-wrap img { width:min(230px,64vw); }.checkout-review-details > div { grid-template-columns:1fr; gap:4px; } }
 @media (prefers-reduced-motion:reduce) { .checkout-modal,.checkout-panel { transition:none; } }
+
+/* StreamNest Christmas Special Edition */
+:root { --christmas-gold:#f4cf72; --christmas-gold-soft:#ffe9ae; }
+.christmas-announcement { position:relative; z-index:6; overflow:hidden; padding:11px 16px 15px; border-bottom:1px solid rgba(244,207,114,.38); background:linear-gradient(90deg,#270508,#87101a 44%,#270508); color:#fff0c8; text-align:center; font-size:12px; font-weight:850; letter-spacing:.75px; text-shadow:0 1px 12px rgba(255,207,105,.25); }
+.christmas-announcement::after { position:absolute; right:0; bottom:0; left:0; height:8px; background-image:radial-gradient(circle at 7px 4px,#ffdf87 0 2px,transparent 3px),radial-gradient(circle at 21px 4px,#ff4550 0 2px,transparent 3px),radial-gradient(circle at 35px 4px,#7ef0a5 0 2px,transparent 3px); background-size:42px 8px; content:""; opacity:.9; }
+.christmas-snow { position:fixed; z-index:4; inset:0; overflow:hidden; pointer-events:none; opacity:.45; }
+.christmas-snow span { position:absolute; inset:0; background-repeat:repeat; animation:christmas-snowfall 26s linear infinite; }
+.christmas-snow span:first-child { background-image:radial-gradient(2px 2px at 25px 35px,rgba(255,255,255,.8) 98%,transparent),radial-gradient(1.5px 1.5px at 95px 120px,rgba(255,255,255,.64) 98%,transparent),radial-gradient(2px 2px at 165px 65px,rgba(255,255,255,.7) 98%,transparent); background-size:240px 240px,170px 170px,110px 110px; }
+.christmas-snow span:last-child { opacity:.5; background-image:radial-gradient(2px 2px at 45px 55px,rgba(255,238,190,.82) 98%,transparent),radial-gradient(1px 1px at 125px 135px,rgba(255,255,255,.72) 98%,transparent); background-size:320px 320px,200px 200px; animation-name:christmas-snowfall-slower; animation-duration:38s; animation-delay:-17s; }
+@keyframes christmas-snowfall { to { background-position:0 480px,0 340px,0 220px; } }
+@keyframes christmas-snowfall-slower { to { background-position:0 640px,0 400px; } }
+.christmas-hero { background:radial-gradient(ellipse at 74% 58%,rgba(113,4,17,.26),transparent 38%),radial-gradient(ellipse at 14% 16%,rgba(179,129,40,.11),transparent 33%),#030303; }
+.christmas-hero::before,.christmas-hero::after { position:absolute; z-index:0; pointer-events:none; filter:drop-shadow(0 0 14px rgba(244,207,114,.3)); }
+.christmas-hero::before { top:18px; left:4%; content:"❄"; color:var(--christmas-gold); font-size:36px; opacity:.65; animation:christmas-drift 5s ease-in-out infinite; }
+.christmas-hero::after { right:45%; bottom:9%; content:"🎁"; font-size:32px; opacity:.4; animation:christmas-drift 6s ease-in-out -2s infinite; }
+.christmas-offer-label { display:table; margin-bottom:14px; padding:8px 12px; border:1px solid rgba(244,207,114,.48); border-radius:999px; background:linear-gradient(120deg,rgba(112,10,19,.72),rgba(34,24,11,.78)); color:var(--christmas-gold-soft); letter-spacing:1.3px; box-shadow:0 0 22px rgba(244,207,114,.12); }
+.christmas-hero h1 { max-width:610px; color:#fff; font-size:clamp(42px,4.3vw,64px); line-height:1.02; letter-spacing:-2.5px; text-transform:uppercase; text-wrap:balance; }
+.christmas-hero h1 span { color:#ff2835; text-shadow:0 0 24px rgba(243,19,27,.25); }
+.christmas-hero .description { margin-top:14px; color:#e0d6c4; }
+.christmas-hero-price { display:flex; align-items:baseline; justify-content:flex-start; gap:11px; margin-top:20px; color:#fff; }
+.christmas-hero-price s { color:#b8a995; font-size:20px; }
+.christmas-hero-price strong { color:var(--christmas-gold-soft); font-size:clamp(38px,4.5vw,58px); line-height:1; text-shadow:0 0 25px rgba(244,207,114,.22); animation:christmas-price-glow 2.6s ease-in-out infinite; }
+.christmas-hero-price span { color:#ff5961; font-size:12px; font-weight:850; letter-spacing:.7px; }
+.christmas-cta { border-color:rgba(244,207,114,.55); background:linear-gradient(135deg,#ff3038,#b20816 60%,#6a0b12); box-shadow:0 10px 28px rgba(221,23,34,.28),0 0 18px rgba(244,207,114,.12); text-transform:uppercase; letter-spacing:.3px; }
+.christmas-countdown { position:relative; display:flex; align-items:center; justify-content:space-between; gap:26px; width:min(1200px,calc(100% - 40px)); margin:0 auto 26px; padding:22px 26px; overflow:hidden; border:1px solid rgba(244,207,114,.26); border-radius:18px; background:radial-gradient(ellipse at 4% 50%,rgba(147,9,22,.2),transparent 45%),linear-gradient(120deg,#15100d,#0c0d10 58%,#17100d); box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035); }
+.christmas-countdown::after { position:absolute; top:-52px; right:21%; color:rgba(244,207,114,.08); content:"❄"; font-size:150px; pointer-events:none; }
+.christmas-countdown-copy { position:relative; z-index:1; display:flex; align-items:center; gap:16px; }
+.christmas-countdown-tree { font-size:42px; filter:drop-shadow(0 0 12px rgba(244,207,114,.2)); animation:christmas-drift 4s ease-in-out infinite; }
+.christmas-countdown-eyebrow { margin-bottom:5px; color:var(--christmas-gold); font-size:9px; font-weight:850; letter-spacing:1.7px; }
+.christmas-countdown h2 { color:#fff; font-size:clamp(19px,2.5vw,27px); letter-spacing:-.6px; text-transform:uppercase; }
+.christmas-countdown-copy div > p:last-child { margin-top:5px; color:#aeb3bb; font-size:12px; }
+.christmas-timer { position:relative; z-index:1; display:flex; gap:9px; }
+.christmas-timer > div { display:grid; min-width:61px; padding:9px 10px; place-items:center; border:1px solid rgba(244,207,114,.24); border-radius:10px; background:rgba(10,10,12,.8); box-shadow:inset 0 0 20px rgba(244,207,114,.035); }
+.christmas-timer strong { color:var(--christmas-gold-soft); font-size:22px; font-variant-numeric:tabular-nums; line-height:1; }
+.christmas-timer span { margin-top:5px; color:#9298a0; font-size:9px; text-transform:uppercase; letter-spacing:.7px; }
+.plan-card { border-color:rgba(229,43,50,.24); background:linear-gradient(155deg,#17191d,#101216 58%,#140e0f); transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease; }
+.plan-card:hover { border-color:rgba(244,207,114,.52); box-shadow:0 20px 46px rgba(0,0,0,.48),0 0 22px rgba(243,19,27,.22),0 0 18px rgba(244,207,114,.08); }
+.plan-card.christmas-offer-card { border-color:rgba(244,207,114,.42); box-shadow:0 12px 28px rgba(0,0,0,.32),0 0 17px rgba(244,207,114,.07),inset 0 1px rgba(255,255,255,.03); }
+.plan-card.christmas-offer-card h3::after { display:none; }
+.plan-card > .christmas-offer-badge,.plan-card > .out-of-stock-badge { position:absolute; top:12px; right:12px; z-index:4; max-width:calc(100% - 30px); padding:6px 8px; border-radius:999px; font-size:8px; font-weight:900; letter-spacing:.65px; line-height:1.2; text-align:center; }
+.christmas-offer-badge { border:1px solid rgba(255,230,169,.75); background:linear-gradient(110deg,#8f1119,#d99c2f); color:#fff8df; box-shadow:0 3px 14px rgba(244,207,114,.17); }
+.out-of-stock-badge { border:1px solid rgba(255,96,105,.58); background:linear-gradient(110deg,#8f101a,#3d1015); color:#ffd7d9; }
+.christmas-price-line { display:flex; align-items:baseline; flex-wrap:wrap; gap:9px; }
+.christmas-price-line s { color:#bcb1a0; font-size:.57em; font-weight:600; }
+.christmas-price-line .christmas-discount-price { color:var(--christmas-gold-soft); font-size:1.12em; text-shadow:0 0 18px rgba(244,207,114,.24); }
+.christmas-saving { display:block; margin-top:3px; color:#ff747b; font-size:11px; font-weight:850; letter-spacing:.4px; }
+.out-of-stock button,.out-of-stock button:hover { border-color:rgba(255,109,115,.28); background:linear-gradient(135deg,#55151b,#321216); box-shadow:none; color:#ffc4c6; cursor:not-allowed; }
+.out-of-stock button::after { content:none; }
+.christmas-footer-message { margin:10px 0 5px; color:var(--christmas-gold-soft); font-size:14px; font-weight:750; }
+.christmas-footer-powered { margin:0 0 10px; color:#a9afb8; font-size:11px; letter-spacing:.7px; }
+@keyframes christmas-price-glow { 50% { text-shadow:0 0 30px rgba(244,207,114,.48); transform:translateY(-1px); } }
+@keyframes christmas-drift { 50% { transform:translateY(-7px) rotate(3deg); } }
+@media (max-width:800px) {
+  .christmas-countdown { align-items:flex-start; flex-direction:column; gap:17px; width:calc(100% - 28px); padding:18px; }
+  .christmas-timer { width:100%; }
+  .christmas-timer > div { flex:1; min-width:0; }
+}
+@media (max-width:700px) {
+  .christmas-announcement { padding:10px 12px 14px; font-size:10px; letter-spacing:.35px; }
+  .christmas-hero { padding-top:49px; }
+  .christmas-hero::before { top:10px; left:6px; font-size:25px; }
+  .christmas-hero::after { right:8px; bottom:40%; font-size:25px; }
+  .christmas-hero h1 { max-width:520px; font-size:clamp(38px,11vw,58px); letter-spacing:-1.7px; }
+  .christmas-hero-price { justify-content:center; margin-top:15px; }
+  .christmas-hero-price strong { font-size:46px; }
+  .christmas-hero-price s { font-size:17px; }
+  .christmas-hero .hero-buttons { flex-wrap:wrap; }
+  .christmas-hero .hero-buttons a { font-size:12px; padding:12px 14px; }
+  .christmas-countdown-tree { font-size:34px; }
+  .christmas-countdown h2 { font-size:18px; }
+  .christmas-timer { gap:6px; }
+  .christmas-timer > div { padding:9px 5px; }
+  .christmas-timer strong { font-size:20px; }
+  .christmas-timer span { font-size:8px; }
+  .plan-card > .christmas-offer-badge,.plan-card > .out-of-stock-badge { top:9px; right:9px; font-size:7px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .christmas-snow,.christmas-snow span,.christmas-hero::before,.christmas-hero::after,.christmas-countdown-tree,.christmas-hero-price strong { animation:none !important; }
+  .plan-card,.plan-card:hover { transition:none; }
+}

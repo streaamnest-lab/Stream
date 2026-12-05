@@ -454,16 +454,33 @@ const loadOrders = async () => {
       orderBy("createdAt", "desc"),
       limit(30)
     );
-    const [result, payments] = await Promise.all([
+    const [ordersResult, paymentsResult] = await Promise.allSettled([
       getDocs(ordersQuery),
       getDocs(query(collection(db, "paymentSubmissions"), where("uid", "==", user.uid), limit(30)))
     ]);
+    if (ordersResult.status === "rejected") throw ordersResult.reason;
     if (currentUser?.uid !== user.uid) return;
-    const paymentIds = new Set(payments.docs.map((snapshot) => snapshot.id));
+    const result = ordersResult.value;
+    const payments = paymentsResult.status === "fulfilled" ? paymentsResult.value : null;
+    if (!payments && result.empty) {
+      const error = paymentsResult.reason;
+      console.error("Unable to load StreamNest payment history:", error);
+      renderOrderState("Your order history couldn’t be fully loaded. Check your connection and try again.", "orders-error");
+      ordersRetry.hidden = false;
+      return;
+    }
+    const paymentIds = new Set((payments?.docs || []).map((snapshot) => snapshot.id));
     const legacyOrders = result.docs.filter((snapshot) => !paymentIds.has(snapshot.data().paymentSubmissionId));
-    const paymentEntries = payments.docs.map((snapshot) => ({ id: snapshot.id, data: () => ({ ...snapshot.data(), recordType: "payment" }) }));
+    const paymentEntries = (payments?.docs || []).map((snapshot) => ({ id: snapshot.id, data: () => ({ ...snapshot.data(), recordType: "payment" }) }));
     const combined = [...legacyOrders, ...paymentEntries].sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0));
     renderOrders(combined);
+    if (!payments) {
+      console.warn("Some StreamNest payment history was unavailable; showing accessible orders.", paymentsResult.reason);
+      const notice = document.createElement("p");
+      notice.className = "orders-state orders-partial-warning";
+      notice.textContent = "Some payment records couldn’t be loaded. The orders shown here are available.";
+      ordersList.prepend(notice);
+    }
   } catch (error) {
     if (currentUser?.uid !== user.uid) return;
     console.error("Unable to load StreamNest orders:", error);
@@ -701,7 +718,8 @@ document.querySelectorAll("[data-plan]").forEach((button) => {
     const plan = card.querySelector("h3")?.textContent.trim() || button.dataset.plan;
     const selectedDuration = card.querySelector(".plan-duration")?.value || "";
     const priceText = selectedDuration || card.querySelector(".price")?.textContent || "";
-    const amount = priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
+    const discountedPrice = card.querySelector(".christmas-discount-price")?.textContent;
+    const amount = discountedPrice?.replace(/,/g, "").match(/\d+/)?.[0] || priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
     const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price span")?.textContent.replace("/", "").trim() || "";
     activeOrder = { plan, amount, duration };
     checkoutPlan.textContent = duration ? `${plan} · ${duration}` : plan;
@@ -828,14 +846,32 @@ document.querySelectorAll(".faq details").forEach((item) => {
 });
 
 const pricingPlans = {
-  "Netflix Premium": [["₹165", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
-  "Amazon Prime Video": [["₹99", "1 MONTH"], ["₹350", "6 MONTHS"], ["₹549", "YEARLY"]],
-  "JioHotstar Premium": [["₹169", "1 MONTH"], ["₹349", "3 MONTHS"], ["₹659", "6 MONTHS"], ["₹1050", "YEARLY"]],
+  "Netflix Premium": [["₹145", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
+  "Amazon Prime Video": [["₹80", "1 MONTH"], ["₹350", "6 MONTHS"], ["₹549", "YEARLY"]],
+  "JioHotstar Premium": [["₹150", "1 MONTH"], ["₹349", "3 MONTHS"], ["₹659", "6 MONTHS"], ["₹1050", "YEARLY"]],
   "Canva Pro": [["₹75", "1 MONTH"], ["₹249", "YEARLY"]],
   "ZEE5 4K": [["₹150", "1 MONTH"], ["₹169", "3 MONTHS"], ["₹269", "6 MONTHS"], ["₹359", "YEARLY"]],
   "SonyLIV Premium": [["₹99", "1 MONTH"], ["₹189", "3 MONTHS"], ["₹359", "6 MONTHS"], ["₹469", "YEARLY"]],
   "Spotify Premium": [["₹159", "3 MONTHS"], ["₹259", "6 MONTHS"], ["₹449", "YEARLY"]],
-  "Crunchyroll Premium": [["₹99", "1 MONTH"], ["₹199", "3 MONTHS"], ["₹320", "YEARLY"]]
+  "Crunchyroll Premium": [["₹99", "1 MONTH"], ["₹199", "3 MONTHS"], ["₹250", "YEARLY"]]
+};
+
+const addChristmasOfferBadge = (card) => {
+  if (card.querySelector(".christmas-offer-badge")) return;
+  card.classList.add("christmas-offer-card");
+  const badge = document.createElement("span");
+  badge.className = "christmas-offer-badge";
+  badge.textContent = "CHRISTMAS SPECIAL OFFER";
+  card.prepend(badge);
+};
+const removeChristmasOfferBadge = (card) => {
+  card.querySelectorAll(".christmas-offer-badge").forEach((badge) => badge.remove());
+  card.classList.remove("christmas-offer-card");
+};
+const christmasMonthlyDeals = {
+  "Netflix Premium": { original: "₹165", discounted: "₹145", savings: "₹20" },
+  "Amazon Prime Video": { original: "₹99", discounted: "₹80", savings: "₹19" },
+  "JioHotstar Premium": { original: "₹169", discounted: "₹150", savings: "₹19" }
 };
 
 document.querySelectorAll(".plan-card").forEach((card) => {
@@ -845,12 +881,22 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   const button = card.querySelector("button[data-plan]");
   if (!title || !price || !button) return;
 
+  const originalStaticPrice = Number(price.textContent.replace(/[^0-9]/g, ""));
+  if (originalStaticPrice === 320) {
+    addChristmasOfferBadge(card);
+    price.innerHTML = '<span class="christmas-price-line"><s>₹320</s><strong class="christmas-discount-price">₹250</strong></span><small class="christmas-saving">SAVE ₹70 🎁</small>';
+    button.dataset.plan = `${title} - ₹250`;
+  }
+
   if (title === "Apple Music") {
     price.innerHTML = "₹530 <span>/ 6 MONTHS</span>";
     button.dataset.plan = "Apple Music - ₹530 / 6 MONTHS (ON YOUR EMAIL)";
     return;
   }
   if (!options) return;
+
+  const hasChristmasYearlyOffer = title === "Crunchyroll Premium";
+  const monthlyDeal = christmasMonthlyDeals[title];
 
   card.querySelector(".plan-duration")?.remove();
   const select = document.createElement("select");
@@ -859,6 +905,7 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   select.setAttribute("aria-label", `Choose ${title} duration`);
   options.forEach(([amount, duration]) => {
     const option = new Option(`${duration} — ${amount}`, `${amount} / ${duration}`);
+    if (hasChristmasYearlyOffer && duration === "YEARLY") option.selected = true;
     select.add(option);
   });
   price.after(select);
@@ -867,11 +914,66 @@ document.querySelectorAll(".plan-card").forEach((card) => {
 
   const updatePrice = () => {
     const [amount, duration] = select.value.split(" / ");
-    price.innerHTML = `${amount} <span>/ ${duration}</span>`;
+    if (monthlyDeal && duration === "1 MONTH") {
+      addChristmasOfferBadge(card);
+      price.innerHTML = `<span class="christmas-price-line"><s>${monthlyDeal.original}</s><strong class="christmas-discount-price">${monthlyDeal.discounted}</strong></span><small class="christmas-saving">SAVE ${monthlyDeal.savings} 🎁 · 1 MONTH</small>`;
+    } else if (hasChristmasYearlyOffer && duration === "YEARLY") {
+      addChristmasOfferBadge(card);
+      price.innerHTML = '<span class="christmas-price-line"><s>₹320</s><strong class="christmas-discount-price">₹250</strong></span><small class="christmas-saving">SAVE ₹70 🎁 · YEARLY</small>';
+    } else {
+      if (monthlyDeal || hasChristmasYearlyOffer) removeChristmasOfferBadge(card);
+      price.innerHTML = `${amount} <span>/ ${duration}</span>`;
+    }
   };
   select.addEventListener("change", updatePrice);
   updatePrice();
 });
+
+const spotifyPlanCard = [...document.querySelectorAll(".plan-card")].find((card) => card.querySelector("h3")?.textContent.trim() === "Spotify Premium");
+if (spotifyPlanCard) {
+  spotifyPlanCard.classList.add("out-of-stock");
+  const stockBadge = document.createElement("span");
+  stockBadge.className = "out-of-stock-badge";
+  stockBadge.textContent = "OUT OF STOCK";
+  spotifyPlanCard.prepend(stockBadge);
+  const spotifyButton = spotifyPlanCard.querySelector("button[data-plan]");
+  if (spotifyButton) {
+    spotifyButton.disabled = true;
+    spotifyButton.textContent = "Currently Unavailable";
+    spotifyButton.removeAttribute("data-plan");
+    spotifyButton.removeAttribute("data-duration-select");
+  }
+}
+
+const countdownFields = {
+  days: document.querySelector("[data-countdown-days]"),
+  hours: document.querySelector("[data-countdown-hours]"),
+  minutes: document.querySelector("[data-countdown-minutes]"),
+  seconds: document.querySelector("[data-countdown-seconds]")
+};
+if (Object.values(countdownFields).every(Boolean)) {
+  const christmasTarget = () => {
+    const now = new Date();
+    let target = new Date(now.getFullYear(), 11, 25);
+    if (target <= now) target = new Date(now.getFullYear() + 1, 11, 25);
+    return target;
+  };
+  let target = christmasTarget();
+  const updateChristmasCountdown = () => {
+    const now = new Date();
+    if (target <= now) target = christmasTarget();
+    let secondsLeft = Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));
+    const days = Math.floor(secondsLeft / 86400); secondsLeft %= 86400;
+    const hours = Math.floor(secondsLeft / 3600); secondsLeft %= 3600;
+    const minutes = Math.floor(secondsLeft / 60); const seconds = secondsLeft % 60;
+    countdownFields.days.textContent = String(days).padStart(2, "0");
+    countdownFields.hours.textContent = String(hours).padStart(2, "0");
+    countdownFields.minutes.textContent = String(minutes).padStart(2, "0");
+    countdownFields.seconds.textContent = String(seconds).padStart(2, "0");
+  };
+  updateChristmasCountdown();
+  window.setInterval(updateChristmasCountdown, 1000);
+}
 
 const categoryBar = document.querySelector(".category-bar");
 const syncMobileCategoryOffset = () => {
