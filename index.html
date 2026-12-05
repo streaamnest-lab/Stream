@@ -21,7 +21,32 @@
       </div>
     </div>
   </div>
-  <header><div class="logo"><img src="assets/streeamnest-logo.svg" alt="StreeamNest logo"><span>STREEAM<span>NEST</span></span></div><nav id="primary-nav"><a class="active" href="#home">Home</a><a href="#how-it-works">How It Works</a><a href="#about">About Us</a><a href="#contact">Contact</a></nav><div class="auth-actions"><button class="auth-trigger" id="auth-trigger" type="button" data-auth-mode="signin">Login</button><button class="auth-trigger auth-signup-trigger" id="signup-trigger" type="button" data-auth-mode="signup">Sign Up</button></div></header>
+  <header>
+    <div class="logo"><img src="assets/streeamnest-logo.svg" alt="StreeamNest logo"><span>STREEAM<span>NEST</span></span></div>
+    <nav id="primary-nav"><a class="active" href="#home">Home</a><a href="#how-it-works">How It Works</a><a href="#about">About Us</a><a href="#contact">Contact</a></nav>
+    <div class="auth-actions"><button class="auth-trigger" id="auth-trigger" type="button" data-auth-mode="signin">Login</button><button class="auth-trigger auth-signup-trigger" id="signup-trigger" type="button" data-auth-mode="signup">Sign Up</button></div>
+    <button class="mobile-menu-trigger" id="mobile-menu-trigger" type="button" aria-label="Open navigation menu" aria-controls="mobile-menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <button class="mobile-menu-backdrop" type="button" data-close-mobile-menu aria-label="Close navigation menu"></button>
+    <aside class="mobile-menu-panel" aria-label="StreamNest navigation">
+      <div class="mobile-menu-heading"><div class="logo"><img src="assets/streeamnest-logo.svg" alt=""><span>STREEAM<span>NEST</span></span></div><button class="mobile-menu-close" id="mobile-menu-close" type="button" data-close-mobile-menu aria-label="Close menu">×</button></div>
+      <nav class="mobile-menu-links" aria-label="Main menu">
+        <a href="#home"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6Z"/></svg></span><span>Home</span></a>
+        <a href="#plans"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 1.9-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span><span><strong>Shop</strong><small>All plans</small></span><span class="mobile-menu-chevron" aria-hidden="true">›</span></a>
+        <a href="#how-it-works"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg></span><span>How It Works</span><span class="mobile-menu-chevron" aria-hidden="true">›</span></a>
+        <a href="#about"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.5 1.8c-1.1 1.1-2 1.4-2 3.2M12 17.5v.1"/></svg></span><span>About Us</span><span class="mobile-menu-chevron" aria-hidden="true">›</span></a>
+        <a href="#contact"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4Z"/><path d="M8 9h8M8 13h5"/></svg></span><span>Contact</span><span class="mobile-menu-chevron" aria-hidden="true">›</span></a>
+      </nav>
+      <button class="mobile-menu-account mobile-menu-orders" id="mobile-menu-orders" type="button"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5h12a1.5 1.5 0 0 1 1.5 1.5v16L12 17l-7.5 4V5A1.5 1.5 0 0 1 6 3.5Z"/><path d="M9 8h6M9 11.5h6"/></svg></span><span>My Orders</span><span class="mobile-menu-chevron" aria-hidden="true">›</span></button>
+      <button class="mobile-menu-account" id="mobile-menu-account" type="button"><span class="mobile-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20"/></svg></span><span>Account</span><span class="mobile-menu-chevron" aria-hidden="true">›</span></button>
+      <div class="mobile-menu-footer">
+        <p id="mobile-menu-status">Not logged in</p>
+        <div class="mobile-menu-auth-actions"><button type="button" id="mobile-menu-login">Log in</button><button type="button" id="mobile-menu-signup">Sign up</button></div>
+        <button class="mobile-menu-account-open" id="mobile-menu-account-open" type="button" hidden>Open account details <span aria-hidden="true">›</span></button>
+      </div>
+    </aside>
+  </div>
   <section class="hero" id="home">
     <div class="hero-copy">
       <p class="small-title">PREMIUM ENTERTAINMENT. SMARTER PRICES.</p>
@@ -139,6 +164,14 @@
         </form>
         <div class="auth-links"><button type="button" id="auth-mode-toggle">Create an account</button><button type="button" id="auth-reset">Forgot password?</button></div>
       </div>
+      <div id="auth-otp-view" hidden>
+        <form id="auth-otp-form" novalidate>
+          <p class="auth-otp-intro">Enter the 6-digit code sent to <strong id="auth-otp-email"></strong>. It expires in 5 minutes.</p>
+          <label class="auth-field" for="auth-otp-code">Email verification code<input id="auth-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="auth-message"></label>
+          <button class="auth-submit" id="auth-otp-submit" type="submit">Verify Email</button>
+        </form>
+        <div class="auth-links"><button type="button" id="auth-otp-resend">Resend code</button><button type="button" id="auth-otp-cancel">Cancel</button></div>
+      </div>
       <div id="auth-account-view" hidden>
         <section class="account-details-card" aria-labelledby="account-details-title">
           <div class="account-details-heading">
@@ -159,12 +192,27 @@
         </section>
         <p class="auth-account-email" id="auth-account-email"></p>
         <div id="auth-verification" class="auth-verification" hidden>
-          <p>Verify your email before placing an order. Open the link we sent, then refresh your verification status here.</p>
-          <div class="auth-links"><button type="button" id="auth-resend-verification">Resend verification email</button><button type="button" id="auth-refresh-verification">I’ve verified</button></div>
+          <p>Verify your email before placing an order. We’ll send a 6-digit code to your registered email address.</p>
+          <form id="auth-existing-otp-form" hidden novalidate>
+            <label class="auth-field" for="auth-existing-otp-code">Email verification code<input id="auth-existing-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="auth-message"></label>
+            <button class="auth-submit" id="auth-existing-otp-submit" type="submit">Verify Email</button>
+          </form>
+          <div class="auth-links"><button type="button" id="auth-resend-verification">Send verification code</button></div>
         </div>
         <button class="auth-submit auth-signout" id="auth-signout" type="button">Sign Out</button>
       </div>
       <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+    </section>
+  </div>
+  <div class="orders-modal" id="orders-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="orders-title">
+    <button class="orders-backdrop" type="button" data-close-orders aria-label="Close order history"></button>
+    <section class="orders-panel">
+      <button class="orders-close" type="button" data-close-orders aria-label="Close order history">×</button>
+      <p class="checkout-eyebrow">YOUR STREAMNEST ACCOUNT</p>
+      <h2 id="orders-title">My Orders</h2>
+      <p class="orders-intro">Orders submitted from this account.</p>
+      <div class="orders-list" id="orders-list" aria-live="polite"><p class="orders-state">Loading your orders…</p></div>
+      <button class="orders-retry" id="orders-retry" type="button" hidden>Try again</button>
     </section>
   </div>
   <div class="checkout-modal" id="checkout-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="checkout-title">

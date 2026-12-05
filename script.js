@@ -3,15 +3,20 @@ import {
   auth,
   authPersistenceReady,
   collection,
-  createUserWithEmailAndPassword,
   db,
+  doc,
+  functions,
+  getDocs,
+  getDoc,
+  limit,
+  orderBy,
+  httpsCallable,
   onAuthStateChanged,
-  sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCustomToken,
   serverTimestamp,
   signInWithEmailAndPassword,
-  signOut,
-  updateProfile
+  signOut
 } from "./firebase.js";
 
 const whatsappNumber = "918921945009";
@@ -61,6 +66,31 @@ const authVerification = document.getElementById("auth-verification");
 let currentUser = null;
 let authReady = false;
 let authMode = "signin";
+let pendingSignup = null;
+let resendTimer = null;
+let resendSeconds = 0;
+const requestEmailOtp = httpsCallable(functions, "requestEmailOtp");
+const verifyEmailOtp = httpsCallable(functions, "verifyEmailOtp");
+const authOtpView = document.getElementById("auth-otp-view");
+const authOtpForm = document.getElementById("auth-otp-form");
+const authOtpCode = document.getElementById("auth-otp-code");
+const authOtpEmail = document.getElementById("auth-otp-email");
+const authOtpSubmit = document.getElementById("auth-otp-submit");
+const authOtpResend = document.getElementById("auth-otp-resend");
+const authOtpCancel = document.getElementById("auth-otp-cancel");
+const authExistingOtpForm = document.getElementById("auth-existing-otp-form");
+const authExistingOtpCode = document.getElementById("auth-existing-otp-code");
+const authExistingOtpSubmit = document.getElementById("auth-existing-otp-submit");
+const authResendVerification = document.getElementById("auth-resend-verification");
+const mobileMenu = document.getElementById("mobile-menu");
+const mobileMenuTrigger = document.getElementById("mobile-menu-trigger");
+const mobileMenuStatus = document.getElementById("mobile-menu-status");
+const mobileMenuAuthActions = document.querySelector(".mobile-menu-auth-actions");
+const mobileMenuAccountOpen = document.getElementById("mobile-menu-account-open");
+const ordersModal = document.getElementById("orders-modal");
+const ordersList = document.getElementById("orders-list");
+const ordersRetry = document.getElementById("orders-retry");
+mobileMenu.inert = true;
 
 const setAuthMessage = (message = "", kind = "") => {
   authMessage.textContent = message;
@@ -95,6 +125,13 @@ const renderAccountDetails = (user) => {
   accountDetailVerified.dataset.state = user.email && user.emailVerified ? "success" : "pending";
 };
 
+const renderAccountProfile = (user, profile) => {
+  if (currentUser?.uid !== user.uid || !profile) return;
+  accountDetailName.textContent = profile.displayName?.trim() || profile.name?.trim() || user.displayName?.trim() || "Not provided";
+  accountDetailEmail.textContent = profile.email || user.email || "Not provided";
+  accountDetailPhone.textContent = profile.phoneNumber || profile.phone || user.phoneNumber || "Not provided";
+};
+
 const loadAccountDetails = (user) => {
   renderAccountDetails(user);
   accountDetailStatus.textContent = "Checking…";
@@ -109,6 +146,9 @@ const loadAccountDetails = (user) => {
       authVerification.hidden = user.emailVerified;
       accountDetailStatus.textContent = "Active";
       accountDetailStatus.dataset.state = "success";
+      return getDoc(doc(db, "users", user.uid)).then((snapshot) => {
+        if (snapshot.exists()) renderAccountProfile(user, snapshot.data());
+      });
     })
     .catch((error) => {
       if (currentUser?.uid !== user.uid) return;
@@ -127,6 +167,9 @@ const loadAccountDetails = (user) => {
 const setAuthMode = (mode) => {
   authMode = mode;
   const creating = mode === "signup";
+  authFormView.hidden = false;
+  authOtpView.hidden = true;
+  authAccountView.hidden = Boolean(currentUser);
   authNameField.hidden = !creating;
   authName.required = creating;
   authPassword.autocomplete = creating ? "new-password" : "current-password";
@@ -143,9 +186,16 @@ const openAuth = (message = "") => {
   setAuthMessage(message);
   if (currentUser) {
     authFormView.hidden = true;
+    authOtpView.hidden = true;
     authAccountView.hidden = false;
+  } else if (pendingSignup) {
+    authFormView.hidden = true;
+    authOtpView.hidden = false;
+    authAccountView.hidden = true;
+    authOtpEmail.textContent = pendingSignup.email;
   } else {
     authFormView.hidden = false;
+    authOtpView.hidden = true;
     authAccountView.hidden = true;
     authEmail.focus();
   }
@@ -168,13 +218,141 @@ const updateAuthState = (user) => {
     document.getElementById("auth-account-email").textContent = user.email || "Signed in";
     authVerification.hidden = user.emailVerified;
     authFormView.hidden = true;
+    authOtpView.hidden = true;
     authAccountView.hidden = false;
     loadAccountDetails(user);
   } else {
     authFormView.hidden = false;
+    authOtpView.hidden = true;
     authAccountView.hidden = true;
     setAuthMode("signin");
   }
+  mobileMenuStatus.textContent = user ? `Signed in as ${user.email || "your account"}` : "Not logged in";
+  mobileMenuAuthActions.hidden = Boolean(user);
+  mobileMenuAccountOpen.hidden = !user;
+};
+
+const closeMobileMenu = () => {
+  mobileMenu.classList.remove("open");
+  mobileMenu.setAttribute("aria-hidden", "true");
+  mobileMenu.inert = true;
+  mobileMenuTrigger.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("mobile-menu-open");
+};
+
+const openMobileMenu = () => {
+  mobileMenu.classList.add("open");
+  mobileMenu.setAttribute("aria-hidden", "false");
+  mobileMenu.inert = false;
+  mobileMenuTrigger.setAttribute("aria-expanded", "true");
+  document.body.classList.add("mobile-menu-open");
+  document.getElementById("mobile-menu-close")?.focus();
+};
+
+const closeOrders = () => {
+  ordersModal.classList.remove("open");
+  ordersModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("orders-open");
+};
+
+const renderOrderState = (message, className = "") => {
+  const state = document.createElement("p");
+  state.className = `orders-state ${className}`.trim();
+  state.textContent = message;
+  ordersList.replaceChildren(state);
+};
+
+const formatOrderDate = (value) => {
+  const date = value?.toDate?.();
+  if (!date || Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+};
+
+const renderOrders = (snapshots) => {
+  if (!snapshots.length) {
+    renderOrderState("No orders yet. Orders you submit will appear here.", "orders-empty");
+    return;
+  }
+  const fragment = document.createDocumentFragment();
+  snapshots.forEach((orderSnapshot) => {
+    const order = orderSnapshot.data();
+    const card = document.createElement("article");
+    card.className = "order-history-card";
+    const heading = document.createElement("div");
+    heading.className = "order-history-heading";
+    const plan = document.createElement("strong");
+    plan.textContent = typeof order.plan === "string" && order.plan ? order.plan : "Plan unavailable";
+    const amount = document.createElement("b");
+    const numericAmount = Number(order.amount);
+    const currency = typeof order.currency === "string" ? order.currency : "INR";
+    try {
+      amount.textContent = Number.isFinite(numericAmount)
+        ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(numericAmount)
+        : "Amount unavailable";
+    } catch {
+      amount.textContent = Number.isFinite(numericAmount) ? `${currency} ${numericAmount}` : "Amount unavailable";
+    }
+    heading.append(plan, amount);
+
+    const details = document.createElement("div");
+    details.className = "order-history-meta";
+    const orderId = document.createElement("span");
+    orderId.textContent = `Order ID: ${orderSnapshot.id}`;
+    const date = document.createElement("span");
+    date.textContent = formatOrderDate(order.createdAt);
+    details.append(orderId, date);
+
+    const footer = document.createElement("div");
+    footer.className = "order-history-footer";
+    const status = document.createElement("span");
+    status.className = "order-history-status";
+    status.textContent = typeof order.status === "string" && order.status
+      ? order.status.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+      : "Status unavailable";
+    footer.append(status);
+    if (typeof order.duration === "string" && order.duration.trim()) {
+      const duration = document.createElement("span");
+      duration.textContent = order.duration;
+      footer.append(duration);
+    }
+    card.append(heading, details, footer);
+    fragment.append(card);
+  });
+  ordersList.replaceChildren(fragment);
+};
+
+const loadOrders = async () => {
+  const user = currentUser;
+  if (!user) {
+    closeOrders();
+    setAuthMode("signin");
+    openAuth("Sign in to view your order history.");
+    return;
+  }
+  ordersRetry.hidden = true;
+  renderOrderState("Loading your orders…", "orders-loading");
+  try {
+    const ordersQuery = query(
+      collection(db, "users", user.uid, "orders"),
+      orderBy("createdAt", "desc"),
+      limit(30)
+    );
+    const result = await getDocs(ordersQuery);
+    if (currentUser?.uid !== user.uid) return;
+    renderOrders(result.docs);
+  } catch {
+    if (currentUser?.uid !== user.uid) return;
+    renderOrderState("We couldn’t load your orders. Check your connection and try again.", "orders-error");
+    ordersRetry.hidden = false;
+  }
+};
+
+const openOrders = () => {
+  closeMobileMenu();
+  ordersModal.classList.add("open");
+  ordersModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("orders-open");
+  void loadOrders();
 };
 
 authTrigger.addEventListener("click", () => {
@@ -186,22 +364,63 @@ signupTrigger.addEventListener("click", () => {
   openAuth();
 });
 document.querySelectorAll("[data-close-auth]").forEach((button) => button.addEventListener("click", closeAuth));
-authModeToggle.addEventListener("click", () => setAuthMode(authMode === "signup" ? "signin" : "signup"));
+mobileMenuTrigger.addEventListener("click", () => {
+  if (mobileMenu.classList.contains("open")) closeMobileMenu();
+  else openMobileMenu();
+});
+document.querySelectorAll("[data-close-mobile-menu]").forEach((button) => button.addEventListener("click", closeMobileMenu));
+document.querySelectorAll(".mobile-menu-links a").forEach((link) => link.addEventListener("click", closeMobileMenu));
+document.getElementById("mobile-menu-account").addEventListener("click", () => {
+  closeMobileMenu();
+  if (!currentUser) setAuthMode("signin");
+  openAuth();
+});
+document.getElementById("mobile-menu-orders").addEventListener("click", openOrders);
+document.getElementById("mobile-menu-login").addEventListener("click", () => {
+  closeMobileMenu();
+  setAuthMode("signin");
+  openAuth();
+});
+document.getElementById("mobile-menu-signup").addEventListener("click", () => {
+  closeMobileMenu();
+  setAuthMode("signup");
+  openAuth();
+});
+mobileMenuAccountOpen.addEventListener("click", () => {
+  closeMobileMenu();
+  openAuth();
+});
+document.querySelectorAll("[data-close-orders]").forEach((button) => button.addEventListener("click", closeOrders));
+ordersRetry.addEventListener("click", loadOrders);
+authModeToggle.addEventListener("click", () => {
+  if (authMode === "signup") {
+    pendingSignup = null;
+    authPassword.value = "";
+    if (resendTimer) clearInterval(resendTimer);
+    resendTimer = null;
+  }
+  setAuthMode(authMode === "signup" ? "signin" : "signup");
+});
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!authForm.reportValidity()) return;
   authSubmit.disabled = true;
-  setAuthMessage(authMode === "signup" ? "Creating your account…" : "Signing in…");
+  setAuthMessage(authMode === "signup" ? "Sending your verification code…" : "Signing in…");
   try {
     await authPersistenceReady;
     const email = authEmail.value.trim();
     if (authMode === "signup") {
-      const credential = await createUserWithEmailAndPassword(auth, email, authPassword.value);
-      await updateProfile(credential.user, { displayName: authName.value.trim() });
-      await sendEmailVerification(credential.user);
-      updateAuthState(credential.user);
-      setAuthMessage("Account created. Check your email and verify it before ordering.", "success");
+      pendingSignup = { email, name: authName.value.trim(), password: authPassword.value };
+      await requestEmailOtp({ flow: "signup", email: pendingSignup.email, name: pendingSignup.name });
+      authOtpEmail.textContent = pendingSignup.email;
+      authFormView.hidden = true;
+      authOtpView.hidden = false;
+      authOtpCode.value = "";
+      authPassword.value = "";
+      startOtpResendCooldown(authOtpResend);
+      setAuthMessage("A verification code was sent. Check your inbox and spam folder.", "success");
+      authOtpCode.focus();
     } else {
       const credential = await signInWithEmailAndPassword(auth, email, authPassword.value);
       updateAuthState(credential.user);
@@ -216,10 +435,85 @@ authForm.addEventListener("submit", async (event) => {
       "auth/weak-password": "Use a stronger password with at least 6 characters.",
       "auth/too-many-requests": "Too many attempts. Wait a while and try again."
     };
-    setAuthMessage(messages[error.code] || "We couldn’t complete that request. Please try again.", "error");
+    const callableMessages = {
+      "functions/already-exists": "An account already exists for this email. Sign in instead.",
+      "functions/resource-exhausted": error.message,
+      "functions/invalid-argument": error.message,
+      "functions/failed-precondition": error.message,
+      "functions/unavailable": error.message
+    };
+    if (authMode === "signup") pendingSignup = null;
+    setAuthMessage(callableMessages[error.code] || messages[error.code] || "We couldn’t complete that request. Please try again.", "error");
   } finally {
     authSubmit.disabled = false;
   }
+});
+
+function startOtpResendCooldown(button) {
+  if (resendTimer) clearInterval(resendTimer);
+  resendSeconds = 60;
+  button.disabled = true;
+  const update = () => {
+    button.textContent = resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code";
+    if (resendSeconds <= 0) {
+      clearInterval(resendTimer);
+      resendTimer = null;
+      button.disabled = false;
+      return;
+    }
+    resendSeconds -= 1;
+  };
+  update();
+  resendTimer = setInterval(update, 1000);
+}
+
+authOtpForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!pendingSignup || !authOtpForm.reportValidity()) return;
+  authOtpSubmit.disabled = true;
+  setAuthMessage("Checking your code…");
+  try {
+    const result = await verifyEmailOtp({
+      flow: "signup", email: pendingSignup.email, password: pendingSignup.password, otp: authOtpCode.value.trim()
+    });
+    await authPersistenceReady;
+    const credential = await signInWithCustomToken(auth, result.data.customToken);
+    pendingSignup = null;
+    authOtpCode.value = "";
+    updateAuthState(credential.user);
+    setAuthMessage("Email verified and account created. You’re signed in.", "success");
+  } catch (error) {
+    const messages = {
+      "functions/invalid-argument": error.message,
+      "functions/failed-precondition": error.message,
+      "functions/already-exists": "An account already exists for this email. Sign in instead."
+    };
+    setAuthMessage(messages[error.code] || "We couldn’t verify that code. Please try again.", "error");
+  } finally {
+    authOtpSubmit.disabled = false;
+  }
+});
+
+authOtpResend.addEventListener("click", async () => {
+  if (!pendingSignup || authOtpResend.disabled) return;
+  authOtpResend.disabled = true;
+  try {
+    await requestEmailOtp({ flow: "signup", email: pendingSignup.email, name: pendingSignup.name });
+    startOtpResendCooldown(authOtpResend);
+    setAuthMessage("A new code was sent to your email.", "success");
+  } catch (error) {
+    authOtpResend.disabled = false;
+    setAuthMessage(error.code === "functions/resource-exhausted" ? error.message : "We couldn’t send another code yet. Please try again shortly.", "error");
+  }
+});
+
+authOtpCancel.addEventListener("click", () => {
+  pendingSignup = null;
+  authOtpCode.value = "";
+  authPassword.value = "";
+  if (resendTimer) clearInterval(resendTimer);
+  resendTimer = null;
+  setAuthMode("signup");
 });
 
 document.getElementById("auth-reset").addEventListener("click", async () => {
@@ -238,25 +532,41 @@ document.getElementById("auth-reset").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("auth-resend-verification").addEventListener("click", async () => {
+authResendVerification.addEventListener("click", async () => {
   if (!auth.currentUser) return;
+  authResendVerification.disabled = true;
   try {
-    await sendEmailVerification(auth.currentUser);
-    setAuthMessage("Verification email sent. Check your inbox.", "success");
-  } catch {
-    setAuthMessage("We couldn’t send a verification email. Please wait a moment and try again.", "error");
+    await requestEmailOtp({ flow: "existing" });
+    authExistingOtpForm.hidden = false;
+    startOtpResendCooldown(authResendVerification);
+    authExistingOtpCode.focus();
+    setAuthMessage("A verification code was sent. Check your inbox and spam folder.", "success");
+  } catch (error) {
+    authResendVerification.disabled = false;
+    setAuthMessage(error.code === "functions/resource-exhausted" || error.code === "functions/failed-precondition" ? error.message : "We couldn’t send a verification code. Please try again later.", "error");
   }
 });
 
-document.getElementById("auth-refresh-verification").addEventListener("click", async () => {
-  if (!auth.currentUser) return;
+authExistingOtpForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!authExistingOtpForm.reportValidity()) return;
+  authExistingOtpSubmit.disabled = true;
+  if (!auth.currentUser) {
+    authExistingOtpSubmit.disabled = false;
+    return;
+  }
   try {
+    await verifyEmailOtp({ flow: "existing", otp: authExistingOtpCode.value.trim() });
     await auth.currentUser.reload();
     await auth.currentUser.getIdToken(true);
     updateAuthState(auth.currentUser);
-    setAuthMessage(auth.currentUser.emailVerified ? "Email verified. You can place an order." : "We haven’t received verification yet. Open the email link, then try again.", auth.currentUser.emailVerified ? "success" : "");
-  } catch {
-    setAuthMessage("We couldn’t refresh your account status. Try again.", "error");
+    authExistingOtpCode.value = "";
+    authExistingOtpForm.hidden = true;
+    setAuthMessage("Email verified. You can place an order.", "success");
+  } catch (error) {
+    setAuthMessage(error.code === "functions/failed-precondition" ? error.message : "We couldn’t verify that code. Please try again.", "error");
+  } finally {
+    authExistingOtpSubmit.disabled = false;
   }
 });
 
@@ -369,7 +679,9 @@ document.getElementById("payment-confirm")?.addEventListener("click", async (eve
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closeCheckout();
+    closeOrders();
     closeAuth();
+    closeMobileMenu();
   }
 });
 
