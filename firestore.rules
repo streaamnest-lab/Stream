@@ -10,11 +10,22 @@ service cloud.firestore {
       return signedInAs(userId) && request.auth.token.email_verified == true;
     }
 
-    // Profiles are readable only by their owner. All profile writes are done
-    // by the trusted Functions backend; browser clients cannot edit account data.
+    // Profiles are readable only by their verified owner. A verified account
+    // may create its initial profile; subsequent edits stay server-only.
     match /users/{userId} {
-      allow get: if signedInAs(userId);
-      allow list, create, update, delete: if false;
+      allow get: if verifiedOwner(userId);
+      allow create: if verifiedOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'emailVerified', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'displayName', 'email', 'emailVerified', 'createdAt'
+        ])
+        && request.resource.data.uid == userId
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.emailVerified == true
+        && request.resource.data.createdAt == request.time;
+      allow list, update, delete: if false;
     }
 
     match /users/{userId}/orders/{orderId} {
@@ -40,12 +51,11 @@ service cloud.firestore {
 
       // Users can read only orders under their own UID. Client edits/deletes
       // are denied so order status cannot be self-approved or altered.
-      allow get, list: if signedInAs(userId);
+      allow get, list: if verifiedOwner(userId);
       allow update, delete: if false;
     }
 
-    // OTP challenges, rate-limit records, and other top-level documents are
-    // server-only. The Admin SDK used by Functions bypasses client rules.
+    // All other documents are server-only.
     match /{document=**} {
       allow read, write: if false;
     }

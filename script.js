@@ -5,17 +5,19 @@ import {
   collection,
   db,
   doc,
-  functions,
   getDocs,
   getDoc,
   limit,
   orderBy,
-  httpsCallable,
   onAuthStateChanged,
   sendPasswordResetEmail,
-  signInWithCustomToken,
   serverTimestamp,
   signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  reload,
+  updateProfile,
+  setDoc,
   signOut
 } from "./firebase.js";
 
@@ -66,22 +68,8 @@ const authVerification = document.getElementById("auth-verification");
 let currentUser = null;
 let authReady = false;
 let authMode = "signin";
-let pendingSignup = null;
-let resendTimer = null;
-let resendSeconds = 0;
-const requestEmailOtp = httpsCallable(functions, "requestEmailOtp");
-const verifyEmailOtp = httpsCallable(functions, "verifyEmailOtp");
-const authOtpView = document.getElementById("auth-otp-view");
-const authOtpForm = document.getElementById("auth-otp-form");
-const authOtpCode = document.getElementById("auth-otp-code");
-const authOtpEmail = document.getElementById("auth-otp-email");
-const authOtpSubmit = document.getElementById("auth-otp-submit");
-const authOtpResend = document.getElementById("auth-otp-resend");
-const authOtpCancel = document.getElementById("auth-otp-cancel");
-const authExistingOtpForm = document.getElementById("auth-existing-otp-form");
-const authExistingOtpCode = document.getElementById("auth-existing-otp-code");
-const authExistingOtpSubmit = document.getElementById("auth-existing-otp-submit");
 const authResendVerification = document.getElementById("auth-resend-verification");
+const authRefreshVerification = document.getElementById("auth-refresh-verification");
 const mobileMenu = document.getElementById("mobile-menu");
 const mobileMenuTrigger = document.getElementById("mobile-menu-trigger");
 const mobileMenuStatus = document.getElementById("mobile-menu-status");
@@ -140,14 +128,17 @@ const loadAccountDetails = (user) => {
   if (existingReload) return;
 
   const reload = user.reload()
+    .then(() => user.emailVerified ? user.getIdToken(true) : undefined)
     .then(() => {
       if (currentUser?.uid !== user.uid) return;
       renderAccountDetails(user);
       authVerification.hidden = user.emailVerified;
       accountDetailStatus.textContent = "Active";
       accountDetailStatus.dataset.state = "success";
+      if (!user.emailVerified) return;
       return getDoc(doc(db, "users", user.uid)).then((snapshot) => {
         if (snapshot.exists()) renderAccountProfile(user, snapshot.data());
+        else return createAccountProfile(user);
       });
     })
     .catch((error) => {
@@ -168,7 +159,6 @@ const setAuthMode = (mode) => {
   authMode = mode;
   const creating = mode === "signup";
   authFormView.hidden = false;
-  authOtpView.hidden = true;
   authAccountView.hidden = Boolean(currentUser);
   authNameField.hidden = !creating;
   authName.required = creating;
@@ -186,16 +176,9 @@ const openAuth = (message = "") => {
   setAuthMessage(message);
   if (currentUser) {
     authFormView.hidden = true;
-    authOtpView.hidden = true;
     authAccountView.hidden = false;
-  } else if (pendingSignup) {
-    authFormView.hidden = true;
-    authOtpView.hidden = false;
-    authAccountView.hidden = true;
-    authOtpEmail.textContent = pendingSignup.email;
   } else {
     authFormView.hidden = false;
-    authOtpView.hidden = true;
     authAccountView.hidden = true;
     authEmail.focus();
   }
@@ -218,12 +201,10 @@ const updateAuthState = (user) => {
     document.getElementById("auth-account-email").textContent = user.email || "Signed in";
     authVerification.hidden = user.emailVerified;
     authFormView.hidden = true;
-    authOtpView.hidden = true;
     authAccountView.hidden = false;
     loadAccountDetails(user);
   } else {
     authFormView.hidden = false;
-    authOtpView.hidden = true;
     authAccountView.hidden = true;
     setAuthMode("signin");
   }
@@ -348,6 +329,11 @@ const loadOrders = async () => {
 };
 
 const openOrders = () => {
+  if (!currentUser?.emailVerified) {
+    closeMobileMenu();
+    openAuth(currentUser ? "Verify your email before viewing orders." : "Sign in and verify your email to view orders.");
+    return;
+  }
   closeMobileMenu();
   ordersModal.classList.add("open");
   ordersModal.setAttribute("aria-hidden", "false");
@@ -393,12 +379,6 @@ mobileMenuAccountOpen.addEventListener("click", () => {
 document.querySelectorAll("[data-close-orders]").forEach((button) => button.addEventListener("click", closeOrders));
 ordersRetry.addEventListener("click", loadOrders);
 authModeToggle.addEventListener("click", () => {
-  if (authMode === "signup") {
-    pendingSignup = null;
-    authPassword.value = "";
-    if (resendTimer) clearInterval(resendTimer);
-    resendTimer = null;
-  }
   setAuthMode(authMode === "signup" ? "signin" : "signup");
 });
 
@@ -406,25 +386,22 @@ authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!authForm.reportValidity()) return;
   authSubmit.disabled = true;
-  setAuthMessage(authMode === "signup" ? "Sending your verification code…" : "Signing in…");
+  setAuthMessage(authMode === "signup" ? "Creating your account…" : "Signing in…");
   try {
     await authPersistenceReady;
     const email = authEmail.value.trim();
     if (authMode === "signup") {
-      pendingSignup = { email, name: authName.value.trim(), password: authPassword.value };
-      await requestEmailOtp({ flow: "signup", email: pendingSignup.email, name: pendingSignup.name });
-      authOtpEmail.textContent = pendingSignup.email;
-      authFormView.hidden = true;
-      authOtpView.hidden = false;
-      authOtpCode.value = "";
+      const credential = await createUserWithEmailAndPassword(auth, email, authPassword.value);
+      if (authName.value.trim()) await updateProfile(credential.user, { displayName: authName.value.trim() });
+      await sendEmailVerification(credential.user, { url: window.location.origin + window.location.pathname, handleCodeInApp: false });
       authPassword.value = "";
-      startOtpResendCooldown(authOtpResend);
-      setAuthMessage("A verification code was sent. Check your inbox and spam folder.", "success");
-      authOtpCode.focus();
+      updateAuthState(credential.user);
+      setAuthMessage("Verification link sent. Check your email, then return here and refresh your verification status.", "success");
     } else {
       const credential = await signInWithEmailAndPassword(auth, email, authPassword.value);
+      await reload(credential.user);
       updateAuthState(credential.user);
-      setAuthMessage(credential.user.emailVerified ? "You’re signed in." : "Please verify your email before ordering.", credential.user.emailVerified ? "success" : "");
+      setAuthMessage(credential.user.emailVerified ? "You’re signed in." : "Please verify your email to access account features.", credential.user.emailVerified ? "success" : "");
     }
     authPassword.value = "";
   } catch (error) {
@@ -433,87 +410,11 @@ authForm.addEventListener("submit", async (event) => {
       "auth/invalid-credential": "The email or password is incorrect.",
       "auth/invalid-email": "Enter a valid email address.",
       "auth/weak-password": "Use a stronger password with at least 6 characters.",
-      "auth/too-many-requests": "Too many attempts. Wait a while and try again."
+      "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
+      "auth/unauthorized-continue-uri": "This website domain is not authorized in Firebase Authentication settings."
     };
-    const callableMessages = {
-      "functions/already-exists": "An account already exists for this email. Sign in instead.",
-      "functions/resource-exhausted": error.message,
-      "functions/invalid-argument": error.message,
-      "functions/failed-precondition": error.message,
-      "functions/unavailable": error.message
-    };
-    if (authMode === "signup") pendingSignup = null;
-    setAuthMessage(callableMessages[error.code] || messages[error.code] || "We couldn’t complete that request. Please try again.", "error");
-  } finally {
-    authSubmit.disabled = false;
-  }
-});
-
-function startOtpResendCooldown(button) {
-  if (resendTimer) clearInterval(resendTimer);
-  resendSeconds = 60;
-  button.disabled = true;
-  const update = () => {
-    button.textContent = resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code";
-    if (resendSeconds <= 0) {
-      clearInterval(resendTimer);
-      resendTimer = null;
-      button.disabled = false;
-      return;
-    }
-    resendSeconds -= 1;
-  };
-  update();
-  resendTimer = setInterval(update, 1000);
-}
-
-authOtpForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!pendingSignup || !authOtpForm.reportValidity()) return;
-  authOtpSubmit.disabled = true;
-  setAuthMessage("Checking your code…");
-  try {
-    const result = await verifyEmailOtp({
-      flow: "signup", email: pendingSignup.email, password: pendingSignup.password, otp: authOtpCode.value.trim()
-    });
-    await authPersistenceReady;
-    const credential = await signInWithCustomToken(auth, result.data.customToken);
-    pendingSignup = null;
-    authOtpCode.value = "";
-    updateAuthState(credential.user);
-    setAuthMessage("Email verified and account created. You’re signed in.", "success");
-  } catch (error) {
-    const messages = {
-      "functions/invalid-argument": error.message,
-      "functions/failed-precondition": error.message,
-      "functions/already-exists": "An account already exists for this email. Sign in instead."
-    };
-    setAuthMessage(messages[error.code] || "We couldn’t verify that code. Please try again.", "error");
-  } finally {
-    authOtpSubmit.disabled = false;
-  }
-});
-
-authOtpResend.addEventListener("click", async () => {
-  if (!pendingSignup || authOtpResend.disabled) return;
-  authOtpResend.disabled = true;
-  try {
-    await requestEmailOtp({ flow: "signup", email: pendingSignup.email, name: pendingSignup.name });
-    startOtpResendCooldown(authOtpResend);
-    setAuthMessage("A new code was sent to your email.", "success");
-  } catch (error) {
-    authOtpResend.disabled = false;
-    setAuthMessage(error.code === "functions/resource-exhausted" ? error.message : "We couldn’t send another code yet. Please try again shortly.", "error");
-  }
-});
-
-authOtpCancel.addEventListener("click", () => {
-  pendingSignup = null;
-  authOtpCode.value = "";
-  authPassword.value = "";
-  if (resendTimer) clearInterval(resendTimer);
-  resendTimer = null;
-  setAuthMode("signup");
+    setAuthMessage(messages[error.code] || "We couldn’t complete that request. Please try again.", "error");
+  } finally { authSubmit.disabled = false; }
 });
 
 document.getElementById("auth-reset").addEventListener("click", async () => {
@@ -533,42 +434,38 @@ document.getElementById("auth-reset").addEventListener("click", async () => {
 });
 
 authResendVerification.addEventListener("click", async () => {
-  if (!auth.currentUser) return;
+  const user = auth.currentUser;
+  if (!user || user.emailVerified) return;
   authResendVerification.disabled = true;
   try {
-    await requestEmailOtp({ flow: "existing" });
-    authExistingOtpForm.hidden = false;
-    startOtpResendCooldown(authResendVerification);
-    authExistingOtpCode.focus();
-    setAuthMessage("A verification code was sent. Check your inbox and spam folder.", "success");
+    await sendEmailVerification(user, { url: window.location.origin + window.location.pathname, handleCodeInApp: false });
+    setAuthMessage("A new verification link was sent. Check your inbox and spam folder.", "success");
   } catch (error) {
-    authResendVerification.disabled = false;
-    setAuthMessage(error.code === "functions/resource-exhausted" || error.code === "functions/failed-precondition" ? error.message : "We couldn’t send a verification code. Please try again later.", "error");
-  }
+    setAuthMessage(error.code === "auth/too-many-requests" ? "Please wait a little while before requesting another email." : "We couldn’t send the verification link. Please try again.", "error");
+  } finally { authResendVerification.disabled = false; }
 });
 
-authExistingOtpForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!authExistingOtpForm.reportValidity()) return;
-  authExistingOtpSubmit.disabled = true;
-  if (!auth.currentUser) {
-    authExistingOtpSubmit.disabled = false;
-    return;
-  }
+authRefreshVerification.addEventListener("click", async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  authRefreshVerification.disabled = true;
   try {
-    await verifyEmailOtp({ flow: "existing", otp: authExistingOtpCode.value.trim() });
-    await auth.currentUser.reload();
-    await auth.currentUser.getIdToken(true);
-    updateAuthState(auth.currentUser);
-    authExistingOtpCode.value = "";
-    authExistingOtpForm.hidden = true;
-    setAuthMessage("Email verified. You can place an order.", "success");
-  } catch (error) {
-    setAuthMessage(error.code === "functions/failed-precondition" ? error.message : "We couldn’t verify that code. Please try again.", "error");
-  } finally {
-    authExistingOtpSubmit.disabled = false;
-  }
+    await reload(user);
+    await user.getIdToken(true);
+    updateAuthState(user);
+    if (user.emailVerified) { await createAccountProfile(user); setAuthMessage("Email verified. Your account features are ready.", "success"); }
+    else setAuthMessage("Your email is not verified yet. Open the link in your email, then refresh again.", "error");
+  } catch { setAuthMessage("We couldn’t refresh verification status. Check your connection and try again.", "error"); }
+  finally { authRefreshVerification.disabled = false; }
 });
+
+async function createAccountProfile(user) {
+  if (!user.emailVerified) return;
+  const profileRef = doc(db, "users", user.uid);
+  const existing = await getDoc(profileRef);
+  if (existing.exists()) { renderAccountProfile(user, existing.data()); return; }
+  await setDoc(profileRef, { uid: user.uid, displayName: user.displayName || "", email: user.email || "", emailVerified: true, createdAt: serverTimestamp() });
+}
 
 document.getElementById("auth-signout").addEventListener("click", async () => {
   try {

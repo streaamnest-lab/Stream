@@ -164,14 +164,6 @@
         </form>
         <div class="auth-links"><button type="button" id="auth-mode-toggle">Create an account</button><button type="button" id="auth-reset">Forgot password?</button></div>
       </div>
-      <div id="auth-otp-view" hidden>
-        <form id="auth-otp-form" novalidate>
-          <p class="auth-otp-intro">Enter the 6-digit code sent to <strong id="auth-otp-email"></strong>. It expires in 5 minutes.</p>
-          <label class="auth-field" for="auth-otp-code">Email verification code<input id="auth-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="auth-message"></label>
-          <button class="auth-submit" id="auth-otp-submit" type="submit">Verify Email</button>
-        </form>
-        <div class="auth-links"><button type="button" id="auth-otp-resend">Resend code</button><button type="button" id="auth-otp-cancel">Cancel</button></div>
-      </div>
       <div id="auth-account-view" hidden>
         <section class="account-details-card" aria-labelledby="account-details-title">
           <div class="account-details-heading">
@@ -192,12 +184,8 @@
         </section>
         <p class="auth-account-email" id="auth-account-email"></p>
         <div id="auth-verification" class="auth-verification" hidden>
-          <p>Verify your email before placing an order. We’ll send a 6-digit code to your registered email address.</p>
-          <form id="auth-existing-otp-form" hidden novalidate>
-            <label class="auth-field" for="auth-existing-otp-code">Email verification code<input id="auth-existing-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-describedby="auth-message"></label>
-            <button class="auth-submit" id="auth-existing-otp-submit" type="submit">Verify Email</button>
-          </form>
-          <div class="auth-links"><button type="button" id="auth-resend-verification">Send verification code</button></div>
+          <p>Check your inbox for the StreamNest verification link. Open it to verify your email, then return here and refresh your status to unlock account features.</p>
+          <div class="auth-links"><button type="button" id="auth-resend-verification">Resend verification email</button><button type="button" id="auth-refresh-verification">Refresh verification status</button></div>
         </div>
         <button class="auth-submit auth-signout" id="auth-signout" type="button">Sign Out</button>
       </div>

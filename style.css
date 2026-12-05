@@ -342,8 +342,6 @@ footer { border-top:1px solid var(--line); padding:30px; text-align:center; colo
 .auth-verification { margin:0 0 18px; padding:15px; border:1px solid #38404b; border-radius:12px; background:#11151b; }
 .auth-verification p { margin:0; color:#c5cbd3; font-size:13px; line-height:1.6; }
 .auth-verification .auth-links { margin-top:13px; }
-.auth-otp-intro { margin:0 0 18px; color:#c5cbd3; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
-.auth-otp-intro strong { color:#fff; }
 .auth-links button:disabled { opacity:.55; cursor:wait; text-decoration:none; }
 .auth-signout { border-color:#3d444e; background:#202630; box-shadow:none; }
 .auth-message { min-height:19px; margin:15px 0 0; color:#c5cbd3; font-size:12px; line-height:1.5; }
