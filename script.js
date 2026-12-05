@@ -65,6 +65,8 @@ const authSubmit = document.getElementById("auth-submit");
 const authModeToggle = document.getElementById("auth-mode-toggle");
 const authMessage = document.getElementById("auth-message");
 const authVerification = document.getElementById("auth-verification");
+const authAccountEmail = document.getElementById("auth-account-email");
+const authSignOut = document.getElementById("auth-signout");
 let currentUser = null;
 let authReady = false;
 let authMode = "signin";
@@ -198,15 +200,31 @@ const updateAuthState = (user) => {
   authTrigger.textContent = user ? "Account" : "Login";
   signupTrigger.hidden = Boolean(user);
   if (user) {
-    document.getElementById("auth-account-email").textContent = user.email || "Signed in";
+    authAccountEmail.textContent = user.email || "Signed in";
+    authAccountEmail.hidden = false;
+    authSignOut.hidden = false;
+    authSignOut.disabled = false;
     authVerification.hidden = user.emailVerified;
     authFormView.hidden = true;
     authAccountView.hidden = false;
     loadAccountDetails(user);
   } else {
+    authAccountEmail.textContent = "";
+    authAccountEmail.hidden = true;
+    authSignOut.hidden = true;
+    authVerification.hidden = true;
+    if (authMode !== "signin") setAuthMode("signin");
     authFormView.hidden = false;
     authAccountView.hidden = true;
-    setAuthMode("signin");
+    accountDetailName.textContent = "Not provided";
+    accountDetailEmail.textContent = "Not provided";
+    accountDetailPhone.textContent = "Not provided";
+    accountDetailUid.textContent = "Not available";
+    accountDetailCreated.textContent = "Not available";
+    accountDetailVerified.textContent = "Not verified";
+    accountDetailVerified.dataset.state = "pending";
+    accountDetailStatus.textContent = "Signed out";
+    accountDetailStatus.dataset.state = "pending";
   }
   mobileMenuStatus.textContent = user ? `Signed in as ${user.email || "your account"}` : "Not logged in";
   mobileMenuAuthActions.hidden = Boolean(user);
@@ -467,12 +485,17 @@ async function createAccountProfile(user) {
   await setDoc(profileRef, { uid: user.uid, displayName: user.displayName || "", email: user.email || "", emailVerified: true, createdAt: serverTimestamp() });
 }
 
-document.getElementById("auth-signout").addEventListener("click", async () => {
+authSignOut.addEventListener("click", async () => {
+  authSignOut.disabled = true;
   try {
     await signOut(auth);
+    // Keep the interface in sync immediately; the single auth listener also
+    // receives this same state change and remains the source of truth.
+    updateAuthState(null);
     setAuthMessage("You’re signed out.", "success");
   } catch {
     setAuthMessage("We couldn’t sign out. Please try again.", "error");
+    authSignOut.disabled = false;
   }
 });
 
