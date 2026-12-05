@@ -353,14 +353,16 @@ const loadOrders = async () => {
     renderOrders(result.docs);
   } catch (error) {
     if (currentUser?.uid !== user.uid) return;
-    console.error("Unable to load StreamNest orders:", error?.code || "unknown");
-    const message = error?.code === "permission-denied"
+    console.error("Unable to load StreamNest orders:", error);
+    const errorCode = typeof error?.code === "string" ? error.code : "";
+    const errorDetail = errorCode || (typeof error?.message === "string" ? error.message.slice(0, 180) : "unknown error");
+    const message = errorCode.endsWith("permission-denied")
       ? "This account can’t access these orders. Sign in with the verified account that placed them, then try again."
-      : error?.code === "failed-precondition"
+      : errorCode.endsWith("failed-precondition")
         ? "The order query needs a Firestore index. Contact StreamNest support."
-        : error?.code === "unavailable"
+        : errorCode.endsWith("unavailable")
           ? "Firestore is temporarily unavailable. Check your connection and try again."
-          : `We couldn’t load your orders (${error?.code || "unknown error"}). Check your connection and try again.`;
+          : `We couldn’t load your orders (${errorDetail}). Check your connection and try again.`;
     renderOrderState(message, "orders-error");
     ordersRetry.hidden = false;
   }
