@@ -10,17 +10,12 @@ service cloud.firestore {
       return signedInAs(userId) && request.auth.token.email_verified == true;
     }
 
-    // Profiles are readable only by their verified owner. A verified account
-    // may create its initial profile; subsequent edits stay server-only.
+    // Profiles remain private to the verified owner. Existing profiles and user IDs are preserved.
     match /users/{userId} {
       allow get: if verifiedOwner(userId);
       allow create: if verifiedOwner(userId)
-        && request.resource.data.keys().hasOnly([
-          'uid', 'displayName', 'email', 'emailVerified', 'createdAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'uid', 'displayName', 'email', 'emailVerified', 'createdAt'
-        ])
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'emailVerified', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'displayName', 'email', 'emailVerified', 'createdAt'])
         && request.resource.data.uid == userId
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.emailVerified == true
@@ -29,33 +24,14 @@ service cloud.firestore {
     }
 
     match /users/{userId}/orders/{orderId} {
-      // A verified account can create only its own well-formed pending order.
-      allow create: if verifiedOwner(userId)
-        && request.resource.data.keys().hasAll([
-          'plan', 'amount', 'currency', 'duration', 'status', 'createdAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'plan', 'amount', 'currency', 'duration', 'status', 'createdAt'
-        ])
-        && request.resource.data.plan is string
-        && request.resource.data.plan.size() > 0
-        && request.resource.data.plan.size() <= 120
-        && request.resource.data.amount is int
-        && request.resource.data.amount > 0
-        && request.resource.data.amount <= 100000
-        && request.resource.data.currency == 'INR'
-        && request.resource.data.duration is string
-        && request.resource.data.duration.size() <= 40
-        && request.resource.data.status == 'submitted'
-        && request.resource.data.createdAt == request.time;
-
-      // Users can read only orders under their own UID. Client edits/deletes
-      // are denied so order status cannot be self-approved or altered.
+      // Existing order history stays readable by its verified owner. New client-side
+      // order writes are disabled until the next checkout integration.
       allow get, list: if verifiedOwner(userId);
+      allow create: if false;
       allow update, delete: if false;
     }
 
-    // All other documents are server-only.
+    // Deny access to all other collections and documents.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -13,7 +13,6 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
@@ -34,7 +33,6 @@ export const db = getFirestore(app);
 export const authPersistenceReady = setPersistence(auth, browserLocalPersistence);
 
 export {
-  addDoc,
   collection,
   createUserWithEmailAndPassword,
   doc,

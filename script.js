@@ -1,5 +1,4 @@
 import {
-  addDoc,
   auth,
   authPersistenceReady,
   collection,
@@ -45,12 +44,6 @@ splashScreen?.querySelector(".splash-brand")?.addEventListener("animationend", (
   if (event.animationName === "splash-brand-reveal") finishSplash();
 });
 
-const upiId = "nazin@fam";
-const checkoutModal = document.getElementById("checkout-modal");
-const checkoutPlan = document.getElementById("checkout-plan");
-const checkoutAmount = document.getElementById("checkout-amount");
-const paymentQr = document.getElementById("payment-qr");
-let activeOrder = null;
 
 const authModal = document.getElementById("auth-modal");
 const authTrigger = document.getElementById("auth-trigger");
@@ -97,7 +90,6 @@ const accountDetailCreated = document.getElementById("account-detail-created");
 const accountDetailVerified = document.getElementById("account-detail-verified");
 const accountDetailStatus = document.getElementById("account-detail-status");
 const accountReloads = new Map();
-
 const formatAccountDate = (value) => {
   if (!value) return "Not available";
   const date = new Date(value);
@@ -531,97 +523,15 @@ authPersistenceReady
     setAuthMessage("Authentication couldn’t start. Check your connection and reload the page.", "error");
   });
 
-const closeCheckout = () => {
-  checkoutModal?.classList.remove("open");
-  checkoutModal?.setAttribute("aria-hidden", "true");
-  document.body.classList.remove("checkout-open");
-};
-
-document.querySelectorAll("[data-close-checkout]").forEach((button) => {
-  button.addEventListener("click", closeCheckout);
-});
-
 document.querySelectorAll("[data-plan]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (!authReady) {
-      openAuth("Checking your sign-in status. Try again in a moment.");
-      return;
-    }
-    if (!currentUser) {
-      openAuth("Sign in and verify your email to place an order.");
-      return;
-    }
-    if (!currentUser.emailVerified) {
-      openAuth("Verify your email before placing an order.");
-      return;
-    }
-    const card = button.closest(".plan-card");
-    const plan = card.querySelector("h3")?.textContent.trim() || button.dataset.plan;
-    const selectedDuration = card.querySelector(".plan-duration")?.value || "";
-    const priceText = selectedDuration || card.querySelector(".price")?.textContent || "";
-    const amount = priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
-    const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price span")?.textContent.replace("/", "").trim() || "";
-    activeOrder = { plan, amount, duration };
-    checkoutPlan.textContent = duration ? `${plan} · ${duration}` : plan;
-    checkoutAmount.textContent = `₹${amount}`;
-    document.getElementById("order-save-status").textContent = "";
-    paymentQr.src = "assets/payment-qr.png";
-    paymentQr.alt = `UPI QR code for ${plan}, ₹${amount}`;
-    checkoutModal.classList.add("open");
-    checkoutModal.setAttribute("aria-hidden", "false");
-    document.body.classList.add("checkout-open");
+    const contactSection = document.getElementById("contact");
+    contactSection?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-});
-
-document.getElementById("copy-upi")?.addEventListener("click", async (event) => {
-  try {
-    await navigator.clipboard.writeText(upiId);
-    event.currentTarget.textContent = "Copied";
-    setTimeout(() => { event.currentTarget.textContent = "Copy"; }, 1500);
-  } catch {
-    event.currentTarget.textContent = upiId;
-  }
-});
-
-document.getElementById("payment-confirm")?.addEventListener("click", async (event) => {
-  if (!activeOrder || !currentUser?.emailVerified) return;
-  const duration = activeOrder.duration ? ` (${activeOrder.duration})` : "";
-  const message = encodeURIComponent(
-    `Hi StreeamNest!\n\nI have paid for: ${activeOrder.plan}${duration}\nAmount: ₹${activeOrder.amount}\nUPI ID: ${upiId}\n\nI will attach my payment screenshot here. Please confirm my order.`
-  );
-  const confirmButton = event.currentTarget;
-  const status = document.getElementById("order-save-status");
-  const whatsappWindow = window.open("about:blank", "_blank");
-  if (whatsappWindow) whatsappWindow.opener = null;
-  confirmButton.disabled = true;
-  status.textContent = "Saving your order…";
-  try {
-    await addDoc(collection(db, "users", currentUser.uid, "orders"), {
-      plan: activeOrder.plan,
-      amount: Number(activeOrder.amount),
-      currency: "INR",
-      duration: activeOrder.duration,
-      status: "submitted",
-      createdAt: serverTimestamp()
-    });
-    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${message}`;
-    if (whatsappWindow) {
-      whatsappWindow.location.replace(whatsappUrl);
-    } else {
-      window.location.assign(whatsappUrl);
-    }
-    closeCheckout();
-  } catch {
-    whatsappWindow?.close();
-    status.textContent = "We couldn’t save your order. Check your connection and try again.";
-  } finally {
-    confirmButton.disabled = false;
-  }
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    closeCheckout();
     closeOrders();
     closeAuth();
     closeMobileMenu();

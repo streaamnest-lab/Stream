@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StreeamNest - Premium Streaming</title><link rel="icon" type="image/svg+xml" href="assets/streeamnest-logo.svg"><link rel="stylesheet" href="style.css?v=shared-auth-drawer-20261205d">
+  <title>StreeamNest - Premium Streaming</title><link rel="icon" type="image/svg+xml" href="assets/streeamnest-logo.svg"><link rel="stylesheet" href="style.css?v=checkout-removed-20261205">
 </head>
 <body class="splash-active">
   <div class="splash-screen" id="splash-screen" role="status" aria-label="Introducing StreamNest">
@@ -153,7 +153,7 @@
     <div class="auth-backdrop" data-close-auth></div>
     <section class="auth-panel">
       <button class="auth-close" type="button" aria-label="Close account window" data-close-auth>×</button>
-      <p class="checkout-eyebrow">YOUR STREAMNEST ACCOUNT</p>
+      <p class="account-eyebrow">YOUR STREAMNEST ACCOUNT</p>
       <h2 id="auth-title">Sign in or create an account</h2>
       <div id="auth-form-view">
         <form id="auth-form" novalidate>
@@ -196,27 +196,14 @@
     <button class="orders-backdrop" type="button" data-close-orders aria-label="Close order history"></button>
     <section class="orders-panel">
       <button class="orders-close" type="button" data-close-orders aria-label="Close order history">×</button>
-      <p class="checkout-eyebrow">YOUR STREAMNEST ACCOUNT</p>
+      <p class="account-eyebrow">YOUR STREAMNEST ACCOUNT</p>
       <h2 id="orders-title">My Orders</h2>
       <p class="orders-intro">Orders submitted from this account.</p>
       <div class="orders-list" id="orders-list" aria-live="polite"><p class="orders-state">Loading your orders…</p></div>
       <button class="orders-retry" id="orders-retry" type="button" hidden>Try again</button>
     </section>
   </div>
-  <div class="checkout-modal" id="checkout-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
-    <div class="checkout-backdrop" data-close-checkout></div>
-    <div class="checkout-panel">
-      <button class="checkout-close" type="button" aria-label="Close payment window" data-close-checkout>×</button>
-      <p class="checkout-eyebrow">SECURE UPI PAYMENT</p>
-      <h2 id="checkout-title">Complete your order</h2>
-      <div class="checkout-order"><span id="checkout-plan">Selected plan</span><strong id="checkout-amount">₹0</strong></div>
-      <div class="payment-qr-wrap"><img id="payment-qr" alt="UPI payment QR code"><span>Scan &amp; pay using any UPI app</span></div>
-      <div class="upi-id"><span>UPI ID</span><b id="upi-id-value">Nazin@fam</b><button type="button" id="copy-upi">Copy</button></div>
-      <p class="payment-note">After payment, send the payment screenshot on WhatsApp for confirmation.</p>
-      <p class="order-save-status" id="order-save-status" role="status" aria-live="polite"></p>
-      <button class="payment-confirm" type="button" id="payment-confirm">I've Paid — Send on WhatsApp</button>
-    </div>
-  </div>
+
 <script>
   window.setTimeout(() => {
     const splash = document.getElementById("splash-screen");
@@ -226,7 +213,7 @@
     }
   }, 5000);
 </script>
-<script type="module" src="script.js?v=orders-query-fix-20261205h"></script>
+<script type="module" src="script.js?v=checkout-removed-20261205"></script>
 <a class="whatsapp-float" href="https://wa.me/918921945009" target="_blank" rel="noopener" aria-label="Chat with StreeamNest on WhatsApp"><span>✆</span><b>WhatsApp</b></a>
 </body>
 </html>
