@@ -9,6 +9,7 @@ import {
   getDoc,
   limit,
   orderBy,
+  query,
   onAuthStateChanged,
   sendPasswordResetEmail,
   serverTimestamp,
