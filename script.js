@@ -656,7 +656,7 @@ const updatePaymentConfigUI = () => {
   qr.src = paymentSettings.qrUrl;
   qr.alt = `FamPay UPI QR code for ${activeOrder?.plan || "StreamNest"}`;
   document.getElementById("upi-id-value").textContent = paymentSettings.upiId;
-  document.getElementById("payment-instructions").textContent = paymentSettings.instructions;
+  document.getElementById("payment-instructions").textContent = "Pay the exact amount shown with FamPay or your UPI app, then confirm your payment with StreamNest on WhatsApp.";
   document.getElementById("download-qr").href = paymentSettings.qrUrl;
 };
 const readPaymentSettings = async () => {
@@ -770,25 +770,20 @@ const refreshPaymentStatus = async () => {
 };
 document.getElementById("refresh-payment-status")?.addEventListener("click", refreshPaymentStatus);
 
-document.getElementById("payment-submit-form")?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!activeOrder || !currentUser?.emailVerified) return;
-  const button = document.getElementById("payment-confirm"); const status = document.getElementById("order-save-status");
-  button.disabled = true; status.textContent = "Submitting for manual verification…";
-  try {
-    await currentUser.reload();
-    if (!currentUser.emailVerified) throw new Error("Email verification required");
-    await currentUser.getIdToken(true);
-    const submission = await addDoc(collection(db, "paymentSubmissions"), {
-      uid: currentUser.uid, customerName: activeOrder.customerName, whatsapp: activeOrder.whatsapp,
-      email: activeOrder.email, plan: activeOrder.plan, amount: Number(activeOrder.amount),
-      currency: "INR", duration: activeOrder.duration, upiId: paymentSettings.upiId,
-      status: "pending", subscriptionStatus: "pending", createdAt: serverTimestamp()
-    });
-    const snapshot = await getDoc(submission); renderPaymentStatus(submission.id, snapshot.data());
-  } catch (error) {
-    status.textContent = error.code?.endsWith("permission-denied") ? "Your verified account can’t submit this payment. Refresh your sign-in and try again." : "We couldn’t submit your payment. Check your connection and try again.";
-  } finally { button.disabled = false; }
+document.getElementById("confirm-whatsapp")?.addEventListener("click", (event) => {
+  if (!activeOrder?.customerName) {
+    event.preventDefault();
+    return;
+  }
+  const message = [
+    "Hi StreamNest, I’ve completed my UPI payment and would like to confirm it.",
+    `Customer name: ${activeOrder.customerName}`,
+    `OTT plan: ${activeOrder.plan}`,
+    `Subscription duration: ${activeOrder.duration || "Not specified"}`,
+    `Total amount: ₹${activeOrder.amount}`,
+    "Please confirm receipt of my payment."
+  ].join("\n");
+  event.currentTarget.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 });
 
 document.addEventListener("keydown", (event) => {

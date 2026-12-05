@@ -801,6 +801,9 @@ header #primary-nav,header .auth-actions { display:none !important; }
 .payment-note { margin:13px 0; color:#aab1bb; font-size:12px; line-height:1.55; }
 .payment-confirm { position:sticky; bottom:-1px; z-index:2; width:100%; margin-top:8px; padding:14px; border:1px solid rgba(255,102,108,.4); border-radius:11px; background:linear-gradient(135deg,#ff3038,#e50914 52%,#9f0710); color:#fff; font-size:14px; font-weight:800; box-shadow:0 10px 22px rgba(229,9,20,.28); cursor:pointer; }
 .payment-confirm:disabled { opacity:.65; cursor:wait; }
+.confirm-whatsapp { position:sticky; bottom:-1px; z-index:2; display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin-top:8px; padding:14px; border:1px solid rgba(72,219,132,.55); border-radius:11px; background:linear-gradient(135deg,#25d366,#128c4a); color:#fff; font-size:14px; font-weight:800; text-decoration:none; box-shadow:0 10px 22px rgba(18,140,74,.28); transition:filter .18s ease,transform .18s ease; }
+.confirm-whatsapp:hover { filter:brightness(1.08); transform:translateY(-1px); }
+.confirm-whatsapp svg { width:20px; height:20px; fill:currentColor; flex:0 0 auto; }
 .checkout-status { min-height:18px; margin:0 0 8px; color:#ff858a; font-size:12px; line-height:1.5; }
 .checkout-review-details { display:grid; margin:16px 0; border:1px solid #303641; border-radius:12px; background:#10141a; overflow:hidden; }
 .checkout-review-details > div { display:grid; grid-template-columns:minmax(100px,.7fr) 1.3fr; gap:12px; padding:10px 13px; border-bottom:1px solid #252b34; }
