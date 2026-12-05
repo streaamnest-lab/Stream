@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>StreeamNest - Premium Streaming</title><link rel="icon" type="image/svg+xml" href="assets/streeamnest-logo.svg"><link rel="stylesheet" href="style.css?v=mobile-menu-orders-20261205">
+  <title>StreeamNest - Premium Streaming</title><link rel="icon" type="image/svg+xml" href="assets/streeamnest-logo.svg"><link rel="stylesheet" href="style.css?v=mobile-menu-orders-20261205b">
 </head>
 <body class="splash-active">
   <div class="splash-screen" id="splash-screen" role="status" aria-label="Introducing StreamNest">
@@ -229,7 +229,16 @@
       <button class="payment-confirm" type="button" id="payment-confirm">I've Paid — Send on WhatsApp</button>
     </div>
   </div>
-<script type="module" src="script.js?v=mobile-menu-orders-20261205"></script>
+<script>
+  window.setTimeout(() => {
+    const splash = document.getElementById("splash-screen");
+    if (splash && !splash.classList.contains("hide")) {
+      splash.classList.add("hide");
+      document.body.classList.remove("splash-active");
+    }
+  }, 5000);
+</script>
+<script type="module" src="script.js?v=mobile-menu-orders-20261205b"></script>
 <a class="whatsapp-float" href="https://wa.me/918921945009" target="_blank" rel="noopener" aria-label="Chat with StreeamNest on WhatsApp"><span>✆</span><b>WhatsApp</b></a>
 </body>
 </html>
