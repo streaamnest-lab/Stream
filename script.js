@@ -873,6 +873,10 @@ const christmasMonthlyDeals = {
   "Amazon Prime Video": { original: "₹99", discounted: "₹80", savings: "₹19" },
   "JioHotstar Premium": { original: "₹169", discounted: "₹150", savings: "₹19" }
 };
+const christmasStaticDeals = {
+  "WWE 2K26": { original: "₹420", discounted: "₹350", savings: "₹70" },
+  "FIFA 25": { original: "₹420", discounted: "₹350", savings: "₹70" }
+};
 
 document.querySelectorAll(".plan-card").forEach((card) => {
   const title = card.querySelector("h3")?.textContent.trim();
@@ -882,10 +886,13 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   if (!title || !price || !button) return;
 
   const originalStaticPrice = Number(price.textContent.replace(/[^0-9]/g, ""));
-  if (originalStaticPrice === 320) {
+  const staticDeal = christmasStaticDeals[title] || (originalStaticPrice === 320
+    ? { original: "₹320", discounted: "₹250", savings: "₹70" }
+    : null);
+  if (staticDeal) {
     addChristmasOfferBadge(card);
-    price.innerHTML = '<span class="christmas-price-line"><s>₹320</s><strong class="christmas-discount-price">₹250</strong></span><small class="christmas-saving">SAVE ₹70 🎁</small>';
-    button.dataset.plan = `${title} - ₹250`;
+    price.innerHTML = `<span class="christmas-price-line"><s>${staticDeal.original}</s><strong class="christmas-discount-price">${staticDeal.discounted}</strong></span><small class="christmas-saving">SAVE ${staticDeal.savings} 🎁</small>`;
+    button.dataset.plan = `${title} - ${staticDeal.discounted}`;
   }
 
   if (title === "Apple Music") {
