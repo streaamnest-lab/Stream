@@ -360,7 +360,7 @@ const loadOrders = async () => {
         ? "The order query needs a Firestore index. Contact StreamNest support."
         : error?.code === "unavailable"
           ? "Firestore is temporarily unavailable. Check your connection and try again."
-          : "We couldn’t load your orders. Check your connection and try again.";
+          : `We couldn’t load your orders (${error?.code || "unknown error"}). Check your connection and try again.`;
     renderOrderState(message, "orders-error");
     ordersRetry.hidden = false;
   }
