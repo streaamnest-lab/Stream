@@ -187,6 +187,20 @@
           <p>Check your inbox for the StreamNest verification link. Open it to verify your email, then return here and refresh your status to unlock account features.</p>
           <div class="auth-links"><button type="button" id="auth-resend-verification">Resend verification email</button><button type="button" id="auth-refresh-verification">Refresh verification status</button></div>
         </div>
+        <section id="admin-tools" class="admin-tools" hidden aria-label="Payment administration">
+          <h3>Payment Admin</h3>
+          <p>Match the customer, exact amount, and submission time against FamPay before approving a payment.</p>
+          <button type="button" id="admin-refresh" class="orders-retry">Refresh pending payments</button>
+          <div id="admin-pending-list" class="orders-list" aria-live="polite"></div>
+          <details class="payment-settings">
+            <summary>FamPay payment settings</summary>
+            <label>FamPay UPI ID<input id="admin-upi-id" maxlength="100" autocomplete="off"></label>
+            <label>QR image URL or path<input id="admin-qr-url" maxlength="500" autocomplete="off"></label>
+            <label>Payment instructions<textarea id="admin-payment-instructions" rows="3" maxlength="500"></textarea></label>
+            <button type="button" id="admin-save-settings" class="orders-retry">Save payment settings</button>
+            <p id="admin-settings-status" role="status" aria-live="polite"></p>
+          </details>
+        </section>
         <button class="auth-submit auth-signout" id="auth-signout" type="button">Sign Out</button>
       </div>
       <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
@@ -203,6 +217,47 @@
       <button class="orders-retry" id="orders-retry" type="button" hidden>Try again</button>
     </section>
   </div>
+  <div class="checkout-modal" id="checkout-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="checkout-title">
+    <div class="checkout-backdrop" data-close-checkout></div>
+    <section class="checkout-panel">
+      <button class="checkout-close" type="button" aria-label="Close payment window" data-close-checkout>×</button>
+      <div id="checkout-details-step">
+        <p class="account-eyebrow">YOUR STREAMNEST CHECKOUT</p><h2 id="checkout-title">Customer details</h2>
+        <form id="checkout-details-form" novalidate>
+          <label class="checkout-field">Full name<input id="checkout-customer-name" type="text" autocomplete="name" minlength="2" maxlength="80" required></label>
+          <label class="checkout-field">WhatsApp number<input id="checkout-whatsapp" type="tel" inputmode="tel" autocomplete="tel" minlength="10" maxlength="20" pattern="[+0-9 ()-]{10,20}" required></label>
+          <label class="checkout-field">Email address<input id="checkout-customer-email" type="email" readonly required></label>
+          <div class="checkout-order"><span id="checkout-plan">Selected plan</span><strong id="checkout-amount">₹0</strong></div>
+          <p class="checkout-status" id="checkout-details-status" role="status" aria-live="polite"></p>
+          <button class="payment-confirm" type="submit">Continue to payment</button>
+        </form>
+      </div>
+      <div id="checkout-payment-step" hidden>
+        <p class="account-eyebrow">FAMPAY UPI PAYMENT</p><h2>Pay securely</h2>
+        <div class="checkout-order"><span id="payment-plan-label">Selected plan</span><strong id="payment-amount-label">₹0</strong></div>
+        <div class="payment-qr-wrap"><img id="payment-qr" alt="FamPay UPI QR code"><span>Scan with your UPI app</span></div>
+        <div class="upi-id"><span>UPI ID</span><b id="upi-id-value"></b><button type="button" id="copy-upi">Copy</button><a id="download-qr" download="streamnest-fampay-qr.png">Download QR</a></div>
+        <p class="payment-note" id="payment-instructions"></p>
+        <form id="payment-submit-form" novalidate>
+          <p class="payment-note">After paying, submit this order for manual review. It stays pending until the payment is verified.</p>
+          <p class="checkout-status" id="order-save-status" role="status" aria-live="polite"></p>
+          <button class="payment-confirm" type="submit" id="payment-confirm">Submit Payment</button>
+        </form>
+      </div>
+      <div id="checkout-review-step" hidden>
+        <p class="account-eyebrow">PAYMENT UNDER VERIFICATION</p><h2>We’re checking your payment</h2>
+        <p class="payment-note">Your submission is pending manual verification. The subscription activates only after the transaction is confirmed.</p>
+        <dl class="checkout-review-details" id="checkout-review-details"></dl>
+        <p class="checkout-status" id="review-status" role="status" aria-live="polite"></p>
+        <button type="button" class="payment-confirm" id="refresh-payment-status">Refresh verification status</button>
+      </div>
+      <div id="checkout-success-step" hidden>
+        <p class="account-eyebrow">PAYMENT SUCCESSFUL</p><h2>Your subscription is confirmed</h2>
+        <dl class="checkout-review-details" id="checkout-success-details"></dl>
+        <p class="payment-note">Thank you for choosing StreamNest. Your approved order is now in your account.</p>
+      </div>
+    </section>
+  </div>
 
 <script>
   window.setTimeout(() => {
@@ -213,7 +268,7 @@
     }
   }, 5000);
 </script>
-<script type="module" src="script.js?v=plan-inquiry-20261205"></script>
+<script type="module" src="script.js?v=fampay-checkout-20261205b"></script>
 <a class="whatsapp-float" href="https://wa.me/918921945009" target="_blank" rel="noopener" aria-label="Chat with StreeamNest on WhatsApp"><span>✆</span><b>WhatsApp</b></a>
 </body>
 </html>

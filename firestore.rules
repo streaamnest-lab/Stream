@@ -10,7 +10,36 @@ service cloud.firestore {
       return signedInAs(userId) && request.auth.token.email_verified == true;
     }
 
-    // Profiles remain private to the verified owner. Existing profiles and user IDs are preserved.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{adminUid} {
+      allow get: if signedInAs(adminUid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /siteSettings/{settingId} {
+      allow get: if settingId == 'payment';
+      allow create, update: if settingId == 'payment'
+        && isAdmin()
+        && request.resource.data.keys().hasOnly(['upiId', 'qrUrl', 'instructions', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasAll(['upiId', 'qrUrl', 'instructions', 'updatedAt', 'updatedBy'])
+        && request.resource.data.upiId is string
+        && request.resource.data.upiId.size() >= 4
+        && request.resource.data.upiId.size() <= 100
+        && request.resource.data.qrUrl is string
+        && request.resource.data.qrUrl.size() <= 500
+        && request.resource.data.instructions is string
+        && request.resource.data.instructions.size() > 0
+        && request.resource.data.instructions.size() <= 500
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow list, delete: if false;
+    }
+
     match /users/{userId} {
       allow get: if verifiedOwner(userId);
       allow create: if verifiedOwner(userId)
@@ -24,14 +53,71 @@ service cloud.firestore {
     }
 
     match /users/{userId}/orders/{orderId} {
-      // Existing order history stays readable by its verified owner. New client-side
-      // order writes are disabled until the next checkout integration.
+      // Only an admin can create an order, atomically with an approved payment.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'plan', 'amount', 'currency', 'duration', 'status', 'createdAt', 'paymentSubmissionId'])
+        && request.resource.data.keys().hasAll(['uid', 'plan', 'amount', 'currency', 'duration', 'status', 'createdAt', 'paymentSubmissionId'])
+        && request.resource.data.uid == userId
+        && request.resource.data.status == 'approved'
+        && request.resource.data.paymentSubmissionId == orderId
+        && request.resource.data.createdAt is timestamp
+        && getAfter(/databases/$(database)/documents/paymentSubmissions/$(orderId)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/paymentSubmissions/$(orderId)).data.uid == userId
+        && getAfter(/databases/$(database)/documents/paymentSubmissions/$(orderId)).data.plan == request.resource.data.plan
+        && getAfter(/databases/$(database)/documents/paymentSubmissions/$(orderId)).data.amount == request.resource.data.amount;
       allow get, list: if verifiedOwner(userId);
-      allow create: if false;
       allow update, delete: if false;
     }
 
-    // Deny access to all other collections and documents.
+    match /paymentSubmissions/{paymentId} {
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'whatsapp', 'email', 'plan', 'amount', 'currency',
+          'duration', 'upiId', 'status', 'subscriptionStatus', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'customerName', 'whatsapp', 'email', 'plan', 'amount', 'currency',
+          'duration', 'upiId', 'status', 'subscriptionStatus', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.whatsapp is string
+        && request.resource.data.whatsapp.matches('^[0-9]{10,15}$')
+        && request.resource.data.plan is string
+        && request.resource.data.plan.size() > 0
+        && request.resource.data.plan.size() <= 120
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 100000
+        && request.resource.data.currency == 'INR'
+        && request.resource.data.duration is string
+        && request.resource.data.duration.size() <= 40
+        && request.resource.data.upiId is string
+        && request.resource.data.upiId.size() <= 100
+        && request.resource.data.status == 'pending'
+        && request.resource.data.subscriptionStatus == 'pending'
+        && request.resource.data.createdAt == request.time;
+
+      allow get, list: if isAdmin() || verifiedOwner(resource.data.uid);
+
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.subscriptionStatus == (request.resource.data.status == 'approved' ? 'active' : 'inactive')
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'subscriptionStatus', 'reviewedBy', 'reviewedAt', 'rejectionReason'
+        ])
+        && (request.resource.data.status != 'rejected'
+          || (request.resource.data.rejectionReason is string && request.resource.data.rejectionReason.size() <= 240));
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

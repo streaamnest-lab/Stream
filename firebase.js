@@ -13,6 +13,7 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
+  addDoc,
   collection,
   doc,
   getDoc,
@@ -22,6 +23,8 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  where,
+  writeBatch,
   setDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -33,6 +36,7 @@ export const db = getFirestore(app);
 export const authPersistenceReady = setPersistence(auth, browserLocalPersistence);
 
 export {
+  addDoc,
   collection,
   createUserWithEmailAndPassword,
   doc,
@@ -47,6 +51,8 @@ export {
   sendPasswordResetEmail,
   setDoc,
   serverTimestamp,
+  where,
+  writeBatch,
   signInWithEmailAndPassword,
   signOut,
   updateProfile

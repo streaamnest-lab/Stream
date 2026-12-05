@@ -1,4 +1,5 @@
 import {
+  addDoc,
   auth,
   authPersistenceReady,
   collection,
@@ -18,10 +19,19 @@ import {
   reload,
   updateProfile,
   setDoc,
-  signOut
+  signOut,
+  where,
+  writeBatch
 } from "./firebase.js";
 
 const whatsappNumber = "918921945009";
+const upiId = "nazin@fam";
+const checkoutModal = document.getElementById("checkout-modal");
+const checkoutPlan = document.getElementById("checkout-plan");
+const checkoutAmount = document.getElementById("checkout-amount");
+let activeOrder = null;
+let activePaymentId = null;
+let paymentSettings = { upiId, qrUrl: "assets/payment-qr.png", instructions: "Pay the exact amount shown using FamPay or your UPI app. Your order stays pending until verified." };
 const splashScreen = document.getElementById("splash-screen");
 const splashStage = splashScreen?.querySelector(".splash-stage");
 const positionSplashLogos = () => {
@@ -90,6 +100,86 @@ const accountDetailCreated = document.getElementById("account-detail-created");
 const accountDetailVerified = document.getElementById("account-detail-verified");
 const accountDetailStatus = document.getElementById("account-detail-status");
 const accountReloads = new Map();
+const adminTools = document.getElementById("admin-tools");
+
+const refreshAdminPayments = async () => {
+  const list = document.getElementById("admin-pending-list");
+  list.textContent = "Loading pending payments…";
+  try {
+    const result = await getDocs(query(collection(db, "paymentSubmissions"), where("status", "==", "pending"), limit(50)));
+    if (!result.docs.length) { list.textContent = "No pending payments."; return; }
+    const fragment = document.createDocumentFragment();
+    result.docs.forEach((snapshot) => {
+      const data = snapshot.data();
+      const card = document.createElement("article"); card.className = "admin-payment-card";
+      const heading = document.createElement("h4"); heading.textContent = `${data.customerName} · ₹${data.amount}`;
+      const submittedAt = data.createdAt?.toDate?.();
+      const submittedLabel = submittedAt ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(submittedAt) : "Time pending";
+      const details = document.createElement("p"); details.textContent = `${data.plan}${data.duration ? ` · ${data.duration}` : ""} | ${data.email} | WhatsApp ${data.whatsapp} | Submitted ${submittedLabel} | Order ${snapshot.id}`;
+      const note = document.createElement("p"); note.textContent = "Match the customer, exact amount, and submission time against a successful FamPay transaction before approving.";
+      const approve = document.createElement("button"); approve.type = "button"; approve.textContent = "Approve verified payment";
+      const reject = document.createElement("button"); reject.type = "button"; reject.textContent = "Reject";
+      approve.addEventListener("click", () => reviewPayment(snapshot.id, data, "approved", card));
+      reject.addEventListener("click", () => reviewPayment(snapshot.id, data, "rejected", card));
+      card.append(heading, details, note, approve, reject); fragment.append(card);
+    });
+    list.replaceChildren(fragment);
+  } catch (error) {
+    console.error("Unable to load admin payment queue:", error);
+    list.textContent = "Could not load pending payments. Confirm admin access and Firestore rules.";
+  }
+};
+
+const reviewPayment = async (paymentId, payment, decision, card) => {
+  const admin = auth.currentUser;
+  if (!admin?.emailVerified || adminTools.hidden) return;
+  let rejectionReason = "";
+  if (decision === "rejected") {
+    rejectionReason = window.prompt("Reason shown to the customer (optional):", "Payment could not be verified.");
+    if (rejectionReason === null) return;
+    rejectionReason = rejectionReason.trim().slice(0, 240);
+  }
+  if (decision === "approved" && !window.confirm("Confirm you verified this exact successful transaction in FamPay before activating the subscription?")) return;
+  const buttons = card.querySelectorAll("button"); buttons.forEach((button) => { button.disabled = true; });
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "paymentSubmissions", paymentId), {
+      status: decision,
+      subscriptionStatus: decision === "approved" ? "active" : "inactive",
+      reviewedBy: admin.uid,
+      reviewedAt: serverTimestamp(),
+      ...(decision === "rejected" ? { rejectionReason } : {})
+    });
+    if (decision === "approved") {
+      batch.set(doc(db, "users", payment.uid, "orders", paymentId), {
+        uid: payment.uid, plan: payment.plan, amount: payment.amount, currency: payment.currency,
+        duration: payment.duration, status: "approved", createdAt: payment.createdAt,
+        paymentSubmissionId: paymentId
+      });
+    }
+    await batch.commit(); card.remove();
+  } catch (error) {
+    console.error("Unable to review payment:", error);
+    card.querySelector("p")?.insertAdjacentText("beforeend", " Review failed. Refresh and try again.");
+    buttons.forEach((button) => { button.disabled = false; });
+  }
+};
+
+const refreshAdminAccess = async (user) => {
+  adminTools.hidden = true;
+  if (!user?.emailVerified) return;
+  try {
+    await user.getIdToken(true);
+    const snapshot = await getDoc(doc(db, "admins", user.uid));
+    if (currentUser?.uid !== user.uid || !snapshot.exists()) return;
+    adminTools.hidden = false;
+    await readPaymentSettings();
+    document.getElementById("admin-upi-id").value = paymentSettings.upiId;
+    document.getElementById("admin-qr-url").value = paymentSettings.qrUrl;
+    document.getElementById("admin-payment-instructions").value = paymentSettings.instructions;
+    void refreshAdminPayments();
+  } catch { adminTools.hidden = true; }
+};
 const formatAccountDate = (value) => {
   if (!value) return "Not available";
   const date = new Date(value);
@@ -186,13 +276,21 @@ const closeAuth = () => {
 };
 
 const updateAuthState = (user) => {
+  const previousUid = currentUser?.uid;
   currentUser = user;
+  if (previousUid && previousUid !== user?.uid) {
+    closeCheckout(); activeOrder = null; activePaymentId = null;
+    document.getElementById("checkout-customer-name").value = "";
+    document.getElementById("checkout-whatsapp").value = "";
+    document.getElementById("checkout-customer-email").value = "";
+  }
   authReady = true;
   authTrigger.disabled = false;
   signupTrigger.disabled = false;
   authTrigger.textContent = user ? "Account" : "Login";
   signupTrigger.hidden = Boolean(user);
   if (user) {
+    void refreshAdminAccess(user);
     authAccountEmail.textContent = user.email || "Signed in";
     authAccountEmail.hidden = false;
     authSignOut.hidden = false;
@@ -202,6 +300,7 @@ const updateAuthState = (user) => {
     authAccountView.hidden = false;
     loadAccountDetails(user);
   } else {
+    adminTools.hidden = true;
     authAccountEmail.textContent = "";
     authAccountEmail.hidden = true;
     authSignOut.hidden = true;
@@ -298,14 +397,28 @@ const renderOrders = (snapshots) => {
     footer.className = "order-history-footer";
     const status = document.createElement("span");
     status.className = "order-history-status";
-    status.textContent = typeof order.status === "string" && order.status
-      ? order.status.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
+    status.textContent = order.recordType === "payment"
+      ? (order.status === "approved" ? "Payment successful" : order.status === "rejected" ? "Payment not approved" : "Under verification")
+      : typeof order.status === "string" && order.status
+        ? order.status.replace(/[_-]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
       : "Status unavailable";
     footer.append(status);
     if (typeof order.duration === "string" && order.duration.trim()) {
       const duration = document.createElement("span");
       duration.textContent = order.duration;
       footer.append(duration);
+    }
+    if (order.recordType === "payment") {
+      const reviewButton = document.createElement("button");
+      reviewButton.type = "button"; reviewButton.className = "orders-retry";
+      reviewButton.textContent = order.status === "approved" ? "View payment confirmation" : "View verification status";
+      reviewButton.addEventListener("click", () => {
+        closeOrders();
+        activeOrder = { plan: order.plan, amount: order.amount, duration: order.duration, customerName: order.customerName, whatsapp: order.whatsapp, email: order.email };
+        renderPaymentStatus(orderSnapshot.id, order);
+        checkoutModal.classList.add("open"); checkoutModal.setAttribute("aria-hidden", "false"); document.body.classList.add("checkout-open");
+      });
+      footer.append(reviewButton);
     }
     card.append(heading, details, footer);
     fragment.append(card);
@@ -341,9 +454,16 @@ const loadOrders = async () => {
       orderBy("createdAt", "desc"),
       limit(30)
     );
-    const result = await getDocs(ordersQuery);
+    const [result, payments] = await Promise.all([
+      getDocs(ordersQuery),
+      getDocs(query(collection(db, "paymentSubmissions"), where("uid", "==", user.uid), limit(30)))
+    ]);
     if (currentUser?.uid !== user.uid) return;
-    renderOrders(result.docs);
+    const paymentIds = new Set(payments.docs.map((snapshot) => snapshot.id));
+    const legacyOrders = result.docs.filter((snapshot) => !paymentIds.has(snapshot.data().paymentSubmissionId));
+    const paymentEntries = payments.docs.map((snapshot) => ({ id: snapshot.id, data: () => ({ ...snapshot.data(), recordType: "payment" }) }));
+    const combined = [...legacyOrders, ...paymentEntries].sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0));
+    renderOrders(combined);
   } catch (error) {
     if (currentUser?.uid !== user.uid) return;
     console.error("Unable to load StreamNest orders:", error);
@@ -523,23 +643,157 @@ authPersistenceReady
     setAuthMessage("Authentication couldn’t start. Check your connection and reload the page.", "error");
   });
 
+const closeCheckout = () => {
+  checkoutModal.classList.remove("open"); checkoutModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("checkout-open");
+};
+document.querySelectorAll("[data-close-checkout]").forEach((button) => button.addEventListener("click", closeCheckout));
+
+const checkoutSteps = ["checkout-details-step", "checkout-payment-step", "checkout-review-step", "checkout-success-step"];
+const showCheckoutStep = (stepId) => checkoutSteps.forEach((id) => { document.getElementById(id).hidden = id !== stepId; });
+const updatePaymentConfigUI = () => {
+  const qr = document.getElementById("payment-qr");
+  qr.src = paymentSettings.qrUrl;
+  qr.alt = `FamPay UPI QR code for ${activeOrder?.plan || "StreamNest"}`;
+  document.getElementById("upi-id-value").textContent = paymentSettings.upiId;
+  document.getElementById("payment-instructions").textContent = paymentSettings.instructions;
+  document.getElementById("download-qr").href = paymentSettings.qrUrl;
+};
+const readPaymentSettings = async () => {
+  try {
+    const snapshot = await getDoc(doc(db, "siteSettings", "payment"));
+    if (snapshot.exists()) {
+      const value = snapshot.data();
+      if (typeof value.upiId === "string" && value.upiId.trim()) paymentSettings.upiId = value.upiId.trim();
+      if (typeof value.qrUrl === "string" && /^(https:\/\/|\/|assets\/)/i.test(value.qrUrl)) paymentSettings.qrUrl = value.qrUrl;
+      if (typeof value.instructions === "string" && value.instructions.trim()) paymentSettings.instructions = value.instructions.trim();
+    }
+  } catch (error) { console.warn("Unable to load FamPay settings; using the existing site defaults.", error); }
+};
+
+document.getElementById("admin-refresh")?.addEventListener("click", refreshAdminPayments);
+document.getElementById("admin-save-settings")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const status = document.getElementById("admin-settings-status");
+  const newUpiId = document.getElementById("admin-upi-id").value.trim();
+  const qrUrl = document.getElementById("admin-qr-url").value.trim();
+  const instructions = document.getElementById("admin-payment-instructions").value.trim();
+  if (!/^[A-Za-z0-9._-]{2,80}@[A-Za-z0-9.-]{2,80}$/.test(newUpiId)) { status.textContent = "Enter a valid FamPay UPI ID."; return; }
+  if (!/^(https:\/\/[^\s]+|\/[^\s]*|assets\/[^\s]+)$/i.test(qrUrl)) { status.textContent = "Use an HTTPS QR image URL or a site path such as assets/payment-qr.png."; return; }
+  if (!instructions || instructions.length > 500) { status.textContent = "Add payment instructions (up to 500 characters)."; return; }
+  button.disabled = true; status.textContent = "Saving…";
+  try {
+    const admin = auth.currentUser;
+    if (!admin?.emailVerified || adminTools.hidden) throw new Error("Admin session required");
+    await setDoc(doc(db, "siteSettings", "payment"), { upiId: newUpiId, qrUrl, instructions, updatedAt: serverTimestamp(), updatedBy: admin.uid });
+    paymentSettings = { upiId: newUpiId, qrUrl, instructions };
+    status.textContent = "FamPay settings saved.";
+  } catch (error) { status.textContent = error.code?.endsWith("permission-denied") ? "Not allowed to change payment settings." : "Could not save settings. Check your connection and Firestore rules."; }
+  finally { button.disabled = false; }
+});
+
 document.querySelectorAll("[data-plan]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (!authReady) { openAuth("Checking your sign-in status. Try again in a moment."); return; }
+    if (!currentUser) { openAuth("Sign in and verify your email to place an order."); return; }
+    if (!currentUser.emailVerified) { openAuth("Verify your email before placing an order."); return; }
     const card = button.closest(".plan-card");
-    const plan = card?.querySelector("h3")?.textContent.trim() || button.dataset.plan || "selected plan";
-    const selectedDuration = card?.querySelector(".plan-duration")?.value;
-    const price = card?.querySelector(".price")?.textContent.trim().replace(/\s+/g, " ");
-    const choice = selectedDuration || price;
-    const message = encodeURIComponent(`Hi StreeamNest! I’m interested in ${plan}${choice ? ` (${choice})` : ""}. Please share the details.`);
-    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${message}`;
-    const whatsappTab = window.open(whatsappUrl, "_blank");
-    if (whatsappTab) whatsappTab.opener = null;
-    else window.location.assign(whatsappUrl);
+    const plan = card.querySelector("h3")?.textContent.trim() || button.dataset.plan;
+    const selectedDuration = card.querySelector(".plan-duration")?.value || "";
+    const priceText = selectedDuration || card.querySelector(".price")?.textContent || "";
+    const amount = priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
+    const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price span")?.textContent.replace("/", "").trim() || "";
+    activeOrder = { plan, amount, duration };
+    checkoutPlan.textContent = duration ? `${plan} · ${duration}` : plan;
+    checkoutAmount.textContent = `₹${amount}`;
+    document.getElementById("checkout-details-status").textContent = "";
+    document.getElementById("checkout-customer-email").value = currentUser.email || "";
+    document.getElementById("checkout-customer-name").value = currentUser.displayName || "";
+    document.getElementById("checkout-whatsapp").value = "";
+    activePaymentId = null;
+    showCheckoutStep("checkout-details-step");
+    void readPaymentSettings().then(updatePaymentConfigUI);
+    checkoutModal.classList.add("open"); checkoutModal.setAttribute("aria-hidden", "false"); document.body.classList.add("checkout-open");
   });
+});
+
+document.getElementById("checkout-details-form")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const name = document.getElementById("checkout-customer-name");
+  const phone = document.getElementById("checkout-whatsapp");
+  const digits = phone.value.replace(/\D/g, "");
+  const status = document.getElementById("checkout-details-status");
+  if (!form.reportValidity() || name.value.trim().length < 2 || digits.length < 10 || digits.length > 15) { status.textContent = "Enter your full name and a valid WhatsApp number (10–15 digits)."; return; }
+  activeOrder.customerName = name.value.trim(); activeOrder.whatsapp = digits; activeOrder.email = currentUser?.email || "";
+  document.getElementById("payment-plan-label").textContent = `${activeOrder.plan}${activeOrder.duration ? ` · ${activeOrder.duration}` : ""}`;
+  document.getElementById("payment-amount-label").textContent = `₹${activeOrder.amount}`;
+  updatePaymentConfigUI(); showCheckoutStep("checkout-payment-step");
+});
+
+document.getElementById("copy-upi")?.addEventListener("click", async (event) => {
+  try { await navigator.clipboard.writeText(paymentSettings.upiId); event.currentTarget.textContent = "Copied"; setTimeout(() => { event.currentTarget.textContent = "Copy"; }, 1500); }
+  catch { event.currentTarget.textContent = paymentSettings.upiId; }
+});
+
+const renderPaymentStatus = (paymentId, data) => {
+  activePaymentId = paymentId;
+  const values = [
+    ["Order ID", paymentId], ["Plan", `${data.plan || "Plan"}${data.duration ? ` · ${data.duration}` : ""}`],
+    ["Amount", `₹${data.amount}`], ["Customer", data.customerName || ""], ["Email", data.email || ""],
+    ["WhatsApp", data.whatsapp || ""],
+    ["Status", data.status === "approved" ? "Payment successful" : data.status === "rejected" ? "Not approved" : "Under verification"]
+  ];
+  const approved = data.status === "approved";
+  const target = document.getElementById(approved ? "checkout-success-details" : "checkout-review-details");
+  target.replaceChildren(...values.map(([label, value]) => {
+    const row = document.createElement("div"); const dt = document.createElement("dt"); const dd = document.createElement("dd");
+    dt.textContent = label; dd.textContent = String(value); row.append(dt, dd); return row;
+  }));
+  if (approved) showCheckoutStep("checkout-success-step");
+  else {
+    showCheckoutStep("checkout-review-step");
+    document.getElementById("review-status").textContent = data.status === "rejected" ? `This payment was not approved. ${data.rejectionReason || "Contact support if you need help."}` : "We’ll update this order after manual verification.";
+  }
+};
+
+const refreshPaymentStatus = async () => {
+  if (!activePaymentId || !currentUser?.emailVerified) return;
+  const button = document.getElementById("refresh-payment-status"); button.disabled = true;
+  try {
+    await currentUser.reload(); await currentUser.getIdToken(true);
+    const snapshot = await getDoc(doc(db, "paymentSubmissions", activePaymentId));
+    if (!snapshot.exists() || snapshot.data().uid !== currentUser.uid) throw new Error("Submission unavailable");
+    renderPaymentStatus(activePaymentId, snapshot.data());
+  } catch { document.getElementById("review-status").textContent = "Could not refresh status. Check your connection and try again."; }
+  finally { button.disabled = false; }
+};
+document.getElementById("refresh-payment-status")?.addEventListener("click", refreshPaymentStatus);
+
+document.getElementById("payment-submit-form")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeOrder || !currentUser?.emailVerified) return;
+  const button = document.getElementById("payment-confirm"); const status = document.getElementById("order-save-status");
+  button.disabled = true; status.textContent = "Submitting for manual verification…";
+  try {
+    await currentUser.reload();
+    if (!currentUser.emailVerified) throw new Error("Email verification required");
+    await currentUser.getIdToken(true);
+    const submission = await addDoc(collection(db, "paymentSubmissions"), {
+      uid: currentUser.uid, customerName: activeOrder.customerName, whatsapp: activeOrder.whatsapp,
+      email: activeOrder.email, plan: activeOrder.plan, amount: Number(activeOrder.amount),
+      currency: "INR", duration: activeOrder.duration, upiId: paymentSettings.upiId,
+      status: "pending", subscriptionStatus: "pending", createdAt: serverTimestamp()
+    });
+    const snapshot = await getDoc(submission); renderPaymentStatus(submission.id, snapshot.data());
+  } catch (error) {
+    status.textContent = error.code?.endsWith("permission-denied") ? "Your verified account can’t submit this payment. Refresh your sign-in and try again." : "We couldn’t submit your payment. Check your connection and try again.";
+  } finally { button.disabled = false; }
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    closeCheckout();
     closeOrders();
     closeAuth();
     closeMobileMenu();
