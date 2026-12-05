@@ -525,8 +525,16 @@ authPersistenceReady
 
 document.querySelectorAll("[data-plan]").forEach((button) => {
   button.addEventListener("click", () => {
-    const contactSection = document.getElementById("contact");
-    contactSection?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const card = button.closest(".plan-card");
+    const plan = card?.querySelector("h3")?.textContent.trim() || button.dataset.plan || "selected plan";
+    const selectedDuration = card?.querySelector(".plan-duration")?.value;
+    const price = card?.querySelector(".price")?.textContent.trim().replace(/\s+/g, " ");
+    const choice = selectedDuration || price;
+    const message = encodeURIComponent(`Hi StreeamNest! I’m interested in ${plan}${choice ? ` (${choice})` : ""}. Please share the details.`);
+    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${message}`;
+    const whatsappTab = window.open(whatsappUrl, "_blank");
+    if (whatsappTab) whatsappTab.opener = null;
+    else window.location.assign(whatsappUrl);
   });
 });
 
