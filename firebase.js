@@ -22,7 +22,8 @@ import {
   limit,
   orderBy,
   query,
-  serverTimestamp
+  serverTimestamp,
+  setDoc
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -46,6 +47,7 @@ export {
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setDoc,
   serverTimestamp,
   signInWithEmailAndPassword,
   signOut,
