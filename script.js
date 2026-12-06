@@ -1012,10 +1012,8 @@ if (categoryBar && categoryButtons.length) {
   appendCloneSet();
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const monkey = categoryBar.querySelector(".category-monkey");
   let groupWidth = 0;
   let offset = 0;
-  let monkeyOffset = 0;
   let frame = 0;
   let lastFrame = 0;
   let dragging = false;
@@ -1043,12 +1041,10 @@ if (categoryBar && categoryButtons.length) {
     if (lastFrame) {
       const elapsed = time - lastFrame;
       offset += elapsed * 0.022;
-      monkeyOffset += elapsed * 0.035;
     }
     lastFrame = time;
     offset %= groupWidth;
     track.style.transform = `translate3d(${-offset}px,0,0)`;
-    if (monkey) monkey.style.transform = `translate3d(${monkeyOffset % Math.max(1, categoryBar.clientWidth - 24)}px,0,0)`;
     frame = requestAnimationFrame(tick);
   };
   const start = () => { if (!frame && !reducedMotion.matches && !document.hidden && !pauseReasons.size && !dragging) frame = requestAnimationFrame(tick); };
