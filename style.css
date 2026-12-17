@@ -968,3 +968,9 @@ img,svg,video,canvas { max-width:100%; }
   .christmas-snow,.christmas-snow span,.christmas-hero::before,.christmas-hero::after,.christmas-countdown-tree,.christmas-hero-price strong { animation:none !important; }
   .plan-card,.plan-card:hover { transition:none; }
 }
+.game-bundle-card .game-bundle-art { margin:-13px -14px 13px; display:grid; place-items:center; overflow:hidden; background:#080708; }
+.game-bundle-card .game-bundle-art img { display:block; width:100%; height:auto; max-width:100%; object-fit:contain !important; }
+.game-gta-card { height:auto !important; align-self:start; }
+@media (max-width:700px) {
+  .game-bundle-card .game-bundle-art { margin:-11px -10px 11px; }
+}
