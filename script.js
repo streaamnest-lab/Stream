@@ -1105,7 +1105,7 @@ planCards.forEach((card) => {
   card.dataset.category = section?.classList.contains("ai-plans")
     ? "ai-tools"
     : section?.classList.contains("game-plans")
-      ? "games"
+      ? title === "AAA Games Bundle" ? "games combo" : "games"
       : comboPlans.has(title)
         ? "combo"
         : musicPlans.has(title)
@@ -1115,7 +1115,7 @@ planCards.forEach((card) => {
 
 const applyCategory = (category) => {
   planCards.forEach((card) => {
-    card.hidden = category !== "all" && card.dataset.category !== category;
+    card.hidden = category !== "all" && !card.dataset.category.split(/\s+/).includes(category);
   });
   planSections.forEach((section) => {
     const hasVisibleCards = Boolean(section.querySelector(".plan-card:not([hidden])"));
