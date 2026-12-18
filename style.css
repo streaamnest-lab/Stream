@@ -974,3 +974,15 @@ img,svg,video,canvas { max-width:100%; }
 @media (max-width:700px) {
   .game-bundle-card .game-bundle-art { margin:-11px -10px 11px; }
 }
+
+/* Official circular brand artwork */
+.logo img { display:block; width:74px; height:74px; object-fit:contain; flex-shrink:0; }
+.splash-brand-mark { object-fit:contain; }
+footer .logo img { width:76px; height:76px; }
+.mobile-menu-heading .logo img { width:52px; height:52px; }
+@media (max-width:700px) {
+  header .logo img { width:54px; height:54px; }
+}
+@media (max-width:380px) {
+  header .logo img { width:46px; height:46px; }
+}
