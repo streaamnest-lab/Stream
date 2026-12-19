@@ -952,6 +952,26 @@ if (spotifyPlanCard) {
   }
 }
 
+// A public enquiry link lets visitors ask about a plan without signing in.
+document.querySelectorAll(".plan-card").forEach((card) => {
+  const buyButton = card.querySelector("button[data-plan]");
+  if (!buyButton || buyButton.disabled || card.classList.contains("out-of-stock")) return;
+  const link = document.createElement("a");
+  link.className = "plan-enquiry";
+  link.textContent = "Enquire on WhatsApp";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const updateLink = () => {
+    const plan = card.querySelector("h3")?.textContent.trim() || "this plan";
+    const duration = card.querySelector(".plan-duration")?.value;
+    const message = `Hi StreamNest, I’d like to enquire about ${plan}${duration ? ` (${duration})` : ""}. Please share the details.`;
+    link.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  };
+  updateLink();
+  card.addEventListener("change", updateLink);
+  buyButton.insertAdjacentElement("afterend", link);
+});
+
 const countdownFields = {
   days: document.querySelector("[data-countdown-days]"),
   hours: document.querySelector("[data-countdown-hours]"),
