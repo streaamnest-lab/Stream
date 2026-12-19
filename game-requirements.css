@@ -1,0 +1,109 @@
+.plan-card .requirements-trigger {
+  background: transparent;
+  border: 1px solid #753037;
+  color: #fff;
+  margin-top: 8px;
+}
+.requirements-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-width: calc(100vw - 28px);
+  max-height: min(85dvh, 900px);
+  box-sizing: border-box;
+  width: min(760px, calc(100% - 28px));
+  max-height: 85vh;
+  overflow: auto;
+  border: 1px solid #533038;
+  border-radius: 18px;
+  background: linear-gradient(145deg,#20191c,#111113 36%);
+  color: #fff;
+  padding: clamp(18px, 4vw, 32px);
+  box-shadow: 0 20px 70px #0009;
+}
+.requirements-dialog[open] { animation: requirements-open .2s ease-out; }
+.requirements-dialog.requirements-closing { animation: requirements-close .16s ease-in forwards; }
+@keyframes requirements-open { from { opacity: 0; transform: translateY(6px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes requirements-close { to { opacity: 0; transform: translateY(4px) scale(.99); } }
+.bundle-requirements-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.bundle-requirements-list button, .requirements-back {
+  border: 1px solid #593039;
+  border-radius: 9px;
+  background: #241d21;
+  color: #fff;
+  padding: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.bundle-requirements-list button:hover, .requirements-back:hover { border-color: #ff777e; }
+.requirements-back { margin-bottom: 12px; font-size: .85rem; }
+.bundle-requirements-note { font-size: .8rem; color: #c2b9bf; }
+.requirements-dialog::backdrop { background: rgba(0,0,0,.76); }
+.requirements-dialog h2 { margin: 0 32px 12px 0; }
+.requirements-label { color: #ff777e; font-size: .85rem; font-weight: 800; letter-spacing: .12em; }
+.requirements-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border: 0;
+  background: transparent;
+  color: white;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+.requirements-tabs { display: flex; gap: 8px; margin: 18px 0; }
+.requirements-tabs button {
+  flex: 1;
+  border: 1px solid #45373b;
+  background: #211e20;
+  color: #dedade;
+  padding: 11px 8px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s, border-color .18s;
+}
+.requirements-tabs button[aria-selected="true"] { background: #492127; border-color: #dc4652; color: #fff; }
+.requirements-tabs button[data-level="recommended"] { border-color: #a23d48; }
+.requirements-tabs button:hover { border-color: #ff777e; }
+.requirements-panel { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
+.requirement-spec {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #383237;
+  border-radius: 11px;
+  background: #211e21;
+  transition: border-color .18s;
+}
+.requirement-spec:hover { border-color: #92414a; }
+.spec-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 8px; background: #3a2228; color: #ff858b; }
+.spec-icon svg { width: 20px; height: 20px; }
+.spec-name { display: block; color: #bdb8bc; font-size: .78rem; margin-bottom: 4px; }
+.requirement-spec strong { display: block; font-size: .93rem; line-height: 1.4; overflow-wrap: anywhere; }
+.requirements-dialog a { color: #ff777e; font-size: .85rem; }
+.requirements-empty { padding: 16px; background: #211e21; border-radius: 9px; }
+.specs-enter { animation: specs-in .2s ease-out; }
+@keyframes specs-in { from { opacity: .55; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 560px) {
+  .plan-card .requirements-trigger {
+    display:block;
+    width:100%;
+    min-height:40px;
+    padding:8px 4px;
+    font-size:clamp(10px, 3vw, 13px);
+    line-height:1.25;
+    white-space:normal;
+  }
+  .requirements-panel { grid-template-columns: 1fr; }
+  .bundle-requirements-list { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .requirements-dialog[open], .requirements-dialog.requirements-closing { animation: none; }
+  .specs-enter { animation: none; }
+  .requirements-tabs button, .requirement-spec { transition: none; }
+}
