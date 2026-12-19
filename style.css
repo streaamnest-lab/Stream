@@ -671,6 +671,14 @@ header #primary-nav,header .auth-actions { display:none !important; }
 .mobile-menu-links a:hover,.mobile-menu-account:hover { color:#fff; background:rgba(255,255,255,.035); }
 .mobile-menu-links a > span:nth-child(2) { display:flex; flex:1; flex-direction:column; gap:2px; }
 .mobile-menu-links small { color:#999fa8; font-size:12px; font-weight:600; }
+.menu-shop-categories { border-bottom:1px solid rgba(255,255,255,.1); }
+.menu-shop-categories summary { display:flex; min-height:70px; align-items:center; gap:13px; padding:9px 5px; color:#f7f7f8; font-size:16px; font-weight:750; list-style:none; cursor:pointer; }
+.menu-shop-categories summary::-webkit-details-marker { display:none; }
+.menu-shop-categories summary > span:nth-child(2) { display:flex; flex:1; flex-direction:column; gap:2px; }
+.menu-shop-categories[open] .mobile-menu-chevron { transform:rotate(90deg); }
+.menu-shop-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:0 4px 14px; }
+.menu-shop-options button { min-height:40px; padding:8px; border:1px solid rgba(239,45,58,.28); border-radius:9px; background:#1a1d22; color:#f4f4f5; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.menu-shop-options button:hover,.menu-shop-options button:focus-visible { border-color:#f0444d; background:#35171c; }
 .mobile-menu-icon { display:grid; flex:0 0 48px; width:48px; height:48px; place-items:center; border:1px solid rgba(255,255,255,.06); border-radius:15px; background:#1a1e23; color:#f0444d; }
 .mobile-menu-icon svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 .mobile-menu-chevron { margin-left:auto; color:#848a93; font-size:27px; font-weight:400; line-height:1; }

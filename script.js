@@ -1143,6 +1143,16 @@ const applyCategory = (category) => {
   });
 };
 
+document.querySelectorAll("[data-menu-category]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const categoryButton = [...categoryBar.querySelectorAll(".category-btn")]
+      .find((item) => item.dataset.category === button.dataset.menuCategory);
+    if (!categoryButton) return;
+    closeMobileMenu();
+    categoryButton.click();
+  });
+});
+
 categoryBar?.addEventListener("click", (event) => {
   const button = event.target.closest(".category-btn");
   if (!button) return;
