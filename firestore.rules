@@ -70,8 +70,16 @@ service cloud.firestore {
     }
 
     match /paymentSubmissions/{paymentId} {
-      allow create: if request.auth != null
-        && request.auth.token.email_verified == true
+      allow create: if (
+          (request.auth != null
+            && request.auth.token.email_verified == true
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.email == request.auth.token.email)
+          || (request.auth == null && request.resource.data.uid == '')
+          || (request.auth != null
+            && request.auth.token.email_verified != true
+            && request.resource.data.uid == '')
+        )
         && request.resource.data.keys().hasOnly([
           'uid', 'customerName', 'whatsapp', 'email', 'plan', 'amount', 'currency',
           'duration', 'upiId', 'status', 'subscriptionStatus', 'createdAt'
@@ -80,8 +88,9 @@ service cloud.firestore {
           'uid', 'customerName', 'whatsapp', 'email', 'plan', 'amount', 'currency',
           'duration', 'upiId', 'status', 'subscriptionStatus', 'createdAt'
         ])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.uid is string
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() >= 2
         && request.resource.data.customerName.size() <= 80

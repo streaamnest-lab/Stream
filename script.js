@@ -115,7 +115,7 @@ const refreshAdminPayments = async () => {
       const heading = document.createElement("h4"); heading.textContent = `${data.customerName} · ₹${data.amount}`;
       const submittedAt = data.createdAt?.toDate?.();
       const submittedLabel = submittedAt ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(submittedAt) : "Time pending";
-      const details = document.createElement("p"); details.textContent = `${data.plan}${data.duration ? ` · ${data.duration}` : ""} | ${data.email} | WhatsApp ${data.whatsapp} | Submitted ${submittedLabel} | Order ${snapshot.id}`;
+      const details = document.createElement("p"); details.textContent = `${data.plan}${data.duration ? ` · ${data.duration}` : ""} | ${data.email || "Guest checkout"} | WhatsApp ${data.whatsapp} | Submitted ${submittedLabel} | Order ${snapshot.id}`;
       const note = document.createElement("p"); note.textContent = "Match the customer, exact amount, and submission time against a successful FamPay transaction before approving.";
       const approve = document.createElement("button"); approve.type = "button"; approve.textContent = "Approve verified payment";
       const reject = document.createElement("button"); reject.type = "button"; reject.textContent = "Reject";
@@ -150,7 +150,7 @@ const reviewPayment = async (paymentId, payment, decision, card) => {
       reviewedAt: serverTimestamp(),
       ...(decision === "rejected" ? { rejectionReason } : {})
     });
-    if (decision === "approved") {
+    if (decision === "approved" && payment.uid) {
       batch.set(doc(db, "users", payment.uid, "orders", paymentId), {
         uid: payment.uid, plan: payment.plan, amount: payment.amount, currency: payment.currency,
         duration: payment.duration, status: "approved", createdAt: payment.createdAt,
@@ -711,21 +711,19 @@ document.getElementById("admin-save-settings")?.addEventListener("click", async 
 
 document.querySelectorAll("[data-plan]").forEach((button) => {
   button.addEventListener("click", () => {
-    if (!authReady) { openAuth("Checking your sign-in status. Try again in a moment."); return; }
-    if (!currentUser) { openAuth("Sign in and verify your email to place an order."); return; }
-    if (!currentUser.emailVerified) { openAuth("Verify your email before placing an order."); return; }
     const card = button.closest(".plan-card");
     const plan = card.querySelector("h3")?.textContent.trim() || button.dataset.plan;
     const selectedDuration = card.querySelector(".plan-duration")?.value || "";
     const priceText = selectedDuration || card.querySelector(".price")?.textContent || "";
-    const discountedPrice = card.querySelector(".christmas-discount-price")?.textContent;
-    const amount = discountedPrice?.replace(/,/g, "").match(/\d+/)?.[0] || priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
+    const amount = priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
     const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price span")?.textContent.replace("/", "").trim() || "";
     activeOrder = { plan, amount, duration };
     checkoutPlan.textContent = duration ? `${plan} · ${duration}` : plan;
     checkoutAmount.textContent = `₹${amount}`;
     document.getElementById("checkout-details-status").textContent = "";
-    document.getElementById("checkout-customer-email").value = currentUser.email || "";
+    const checkoutEmail = document.getElementById("checkout-customer-email");
+    checkoutEmail.value = currentUser?.email || "";
+    checkoutEmail.readOnly = Boolean(currentUser?.emailVerified);
     document.getElementById("checkout-customer-name").value = currentUser.displayName || "";
     document.getElementById("checkout-whatsapp").value = "";
     activePaymentId = null;
@@ -743,7 +741,8 @@ document.getElementById("checkout-details-form")?.addEventListener("submit", (ev
   const digits = phone.value.replace(/\D/g, "");
   const status = document.getElementById("checkout-details-status");
   if (!form.reportValidity() || name.value.trim().length < 2 || digits.length < 10 || digits.length > 15) { status.textContent = "Enter your full name and a valid WhatsApp number (10–15 digits)."; return; }
-  activeOrder.customerName = name.value.trim(); activeOrder.whatsapp = digits; activeOrder.email = currentUser?.email || "";
+  activeOrder.customerName = name.value.trim(); activeOrder.whatsapp = digits;
+  activeOrder.email = document.getElementById("checkout-customer-email").value.trim();
   document.getElementById("payment-plan-label").textContent = `${activeOrder.plan}${activeOrder.duration ? ` · ${activeOrder.duration}` : ""}`;
   document.getElementById("payment-amount-label").textContent = `₹${activeOrder.amount}`;
   updatePaymentConfigUI(); showCheckoutStep("checkout-payment-step");
@@ -793,6 +792,12 @@ document.getElementById("confirm-whatsapp")?.addEventListener("click", (event) =
     event.preventDefault();
     return;
   }
+  event.preventDefault();
+  const whatsappWindow = window.open("about:blank", "_blank");
+  if (!whatsappWindow) {
+    document.getElementById("payment-instructions").textContent = "Allow pop-ups to continue to WhatsApp after submitting your order.";
+    return;
+  }
   const message = [
     "Hi StreamNest, I’ve completed my UPI payment and would like to confirm it.",
     `Customer name: ${activeOrder.customerName}`,
@@ -801,7 +806,38 @@ document.getElementById("confirm-whatsapp")?.addEventListener("click", (event) =
     `Total amount: ₹${activeOrder.amount}`,
     "Please confirm receipt of my payment."
   ].join("\n");
-  event.currentTarget.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  if (activePaymentId) {
+    whatsappWindow.location.href = whatsappUrl;
+    return;
+  }
+  const button = event.currentTarget;
+  button.setAttribute("aria-busy", "true");
+  button.style.pointerEvents = "none";
+  void addDoc(collection(db, "paymentSubmissions"), {
+    uid: currentUser?.emailVerified ? currentUser.uid : "",
+    customerName: activeOrder.customerName,
+    whatsapp: activeOrder.whatsapp,
+    email: activeOrder.email || "",
+    plan: activeOrder.plan,
+    amount: Number(activeOrder.amount),
+    currency: "INR",
+    duration: activeOrder.duration || "",
+    upiId: paymentSettings.upiId,
+    status: "pending",
+    subscriptionStatus: "pending",
+    createdAt: serverTimestamp()
+  }).then((submission) => {
+    activePaymentId = submission.id;
+    whatsappWindow.location.href = whatsappUrl;
+  }).catch((error) => {
+    console.error("Unable to submit the payment request:", error);
+    whatsappWindow.close();
+    document.getElementById("payment-instructions").textContent = "We couldn’t submit your payment request. Check your connection and try again.";
+  }).finally(() => {
+    button.removeAttribute("aria-busy");
+    button.style.pointerEvents = "";
+  });
 });
 
 document.addEventListener("keydown", (event) => {
@@ -855,27 +891,28 @@ const pricingPlans = {
   "Spotify Premium": [["₹159", "3 MONTHS"], ["₹259", "6 MONTHS"], ["₹449", "YEARLY"]],
   "Crunchyroll Premium": [["₹99", "1 MONTH"], ["₹199", "3 MONTHS"], ["₹250", "YEARLY"]]
 };
-
-const addChristmasOfferBadge = (card) => {
-  if (card.querySelector(".christmas-offer-badge")) return;
-  card.classList.add("christmas-offer-card");
-  const badge = document.createElement("span");
-  badge.className = "christmas-offer-badge";
-  badge.textContent = "CHRISTMAS SPECIAL OFFER";
-  card.prepend(badge);
-};
-const removeChristmasOfferBadge = (card) => {
-  card.querySelectorAll(".christmas-offer-badge").forEach((badge) => badge.remove());
-  card.classList.remove("christmas-offer-card");
-};
-const christmasMonthlyDeals = {
+const monthlyOffers = {
   "Netflix Premium": { original: "₹165", discounted: "₹145", savings: "₹20" },
   "Amazon Prime Video": { original: "₹99", discounted: "₹80", savings: "₹19" },
   "JioHotstar Premium": { original: "₹169", discounted: "₹150", savings: "₹19" }
 };
-const christmasStaticDeals = {
+const fixedOffers = {
   "WWE 2K26": { original: "₹420", discounted: "₹350", savings: "₹70" },
   "FIFA 25": { original: "₹420", discounted: "₹350", savings: "₹70" }
+};
+const showOfferPrice = (card, price, offer, suffix = "") => {
+  let badge = card.querySelector(".offer-badge");
+  if (!badge) {
+    badge = document.createElement("span");
+    badge.className = "offer-badge";
+    badge.textContent = "LIMITED OFFER";
+    card.prepend(badge);
+  }
+  price.innerHTML = `<span class="offer-price"><s>${offer.original}</s><strong class="offer-price-value">${offer.discounted}</strong></span><small class="offer-saving">SAVE ${offer.savings}${suffix}</small>`;
+};
+const clearOfferPrice = (card, price) => {
+  card.querySelector(".offer-badge")?.remove();
+  price.classList.remove("offer-active");
 };
 
 document.querySelectorAll(".plan-card").forEach((card) => {
@@ -884,15 +921,13 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   const price = card.querySelector(".price");
   const button = card.querySelector("button[data-plan]");
   if (!title || !price || !button) return;
-
-  const originalStaticPrice = Number(price.textContent.replace(/[^0-9]/g, ""));
-  const staticDeal = christmasStaticDeals[title] || (originalStaticPrice === 320
+  const staticPrice = Number(price.textContent.replace(/[^0-9]/g, ""));
+  const fixedOffer = fixedOffers[title] || (staticPrice === 320
     ? { original: "₹320", discounted: "₹250", savings: "₹70" }
     : null);
-  if (staticDeal) {
-    addChristmasOfferBadge(card);
-    price.innerHTML = `<span class="christmas-price-line"><s>${staticDeal.original}</s><strong class="christmas-discount-price">${staticDeal.discounted}</strong></span><small class="christmas-saving">SAVE ${staticDeal.savings} 🎁</small>`;
-    button.dataset.plan = `${title} - ${staticDeal.discounted}`;
+  if (fixedOffer) {
+    showOfferPrice(card, price, fixedOffer);
+    button.dataset.plan = `${title} - ${fixedOffer.discounted}`;
   }
 
   if (title === "Apple Music") {
@@ -902,17 +937,15 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   }
   if (!options) return;
 
-  const hasChristmasYearlyOffer = title === "Crunchyroll Premium";
-  const monthlyDeal = christmasMonthlyDeals[title];
-
   card.querySelector(".plan-duration")?.remove();
   const select = document.createElement("select");
   select.className = "plan-duration";
   select.id = `duration-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   select.setAttribute("aria-label", `Choose ${title} duration`);
+  const yearlyOffer = title === "Crunchyroll Premium";
   options.forEach(([amount, duration]) => {
     const option = new Option(`${duration} — ${amount}`, `${amount} / ${duration}`);
-    if (hasChristmasYearlyOffer && duration === "YEARLY") option.selected = true;
+    if (yearlyOffer && duration === "YEARLY") option.selected = true;
     select.add(option);
   });
   price.after(select);
@@ -921,16 +954,17 @@ document.querySelectorAll(".plan-card").forEach((card) => {
 
   const updatePrice = () => {
     const [amount, duration] = select.value.split(" / ");
-    if (monthlyDeal && duration === "1 MONTH") {
-      addChristmasOfferBadge(card);
-      price.innerHTML = `<span class="christmas-price-line"><s>${monthlyDeal.original}</s><strong class="christmas-discount-price">${monthlyDeal.discounted}</strong></span><small class="christmas-saving">SAVE ${monthlyDeal.savings} 🎁 · 1 MONTH</small>`;
-    } else if (hasChristmasYearlyOffer && duration === "YEARLY") {
-      addChristmasOfferBadge(card);
-      price.innerHTML = '<span class="christmas-price-line"><s>₹320</s><strong class="christmas-discount-price">₹250</strong></span><small class="christmas-saving">SAVE ₹70 🎁 · YEARLY</small>';
+    const monthlyOffer = monthlyOffers[title];
+    if (monthlyOffer && duration === "1 MONTH") {
+      showOfferPrice(card, price, monthlyOffer, " · 1 MONTH");
+    } else if (yearlyOffer && duration === "YEARLY") {
+      showOfferPrice(card, price, { original: "₹320", discounted: "₹250", savings: "₹70" }, " · YEARLY");
     } else {
-      if (monthlyDeal || hasChristmasYearlyOffer) removeChristmasOfferBadge(card);
+      clearOfferPrice(card, price);
       price.innerHTML = `${amount} <span>/ ${duration}</span>`;
     }
+    button.dataset.plan = title;
+    button.dataset.durationSelect = select.id;
   };
   select.addEventListener("change", updatePrice);
   updatePrice();
@@ -971,36 +1005,6 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   card.addEventListener("change", updateLink);
   buyButton.insertAdjacentElement("afterend", link);
 });
-
-const countdownFields = {
-  days: document.querySelector("[data-countdown-days]"),
-  hours: document.querySelector("[data-countdown-hours]"),
-  minutes: document.querySelector("[data-countdown-minutes]"),
-  seconds: document.querySelector("[data-countdown-seconds]")
-};
-if (Object.values(countdownFields).every(Boolean)) {
-  const christmasTarget = () => {
-    const now = new Date();
-    let target = new Date(now.getFullYear(), 11, 25);
-    if (target <= now) target = new Date(now.getFullYear() + 1, 11, 25);
-    return target;
-  };
-  let target = christmasTarget();
-  const updateChristmasCountdown = () => {
-    const now = new Date();
-    if (target <= now) target = christmasTarget();
-    let secondsLeft = Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));
-    const days = Math.floor(secondsLeft / 86400); secondsLeft %= 86400;
-    const hours = Math.floor(secondsLeft / 3600); secondsLeft %= 3600;
-    const minutes = Math.floor(secondsLeft / 60); const seconds = secondsLeft % 60;
-    countdownFields.days.textContent = String(days).padStart(2, "0");
-    countdownFields.hours.textContent = String(hours).padStart(2, "0");
-    countdownFields.minutes.textContent = String(minutes).padStart(2, "0");
-    countdownFields.seconds.textContent = String(seconds).padStart(2, "0");
-  };
-  updateChristmasCountdown();
-  window.setInterval(updateChristmasCountdown, 1000);
-}
 
 const categoryBar = document.querySelector(".category-bar");
 const syncMobileCategoryOffset = () => {
