@@ -1149,41 +1149,62 @@ const applyCategory = (category) => {
   });
 };
 
-document.querySelectorAll("[data-menu-category]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const categoryButton = [...categoryBar.querySelectorAll(".category-btn")]
-      .find((item) => item.dataset.category === button.dataset.menuCategory);
-    if (!categoryButton) return;
-    closeMobileMenu();
-    categoryButton.click();
-  });
-});
-
-categoryBar?.addEventListener("click", (event) => {
-  const button = event.target.closest(".category-btn");
-  if (!button) return;
+const selectCategory = (category, scroll = true) => {
+  const current = categoryButtons.find(item => item.dataset.category === category);
+  if (!current) return;
   categoryBar.querySelectorAll(".category-btn").forEach((item) => {
-    const selected = item.dataset.category === button.dataset.category;
+    const selected = item.dataset.category === category;
     item.classList.toggle("active", selected);
     item.setAttribute("aria-pressed", String(selected));
   });
-  applyCategory(button.dataset.category);
-  const destination = button.dataset.category === "ai-tools"
+  applyCategory(category);
+  const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+  const track = categoryBar.querySelector(".category-track");
+  if (track && getComputedStyle(track).overflowX === "auto") {
+    const distance = current.getBoundingClientRect().left - track.getBoundingClientRect().left;
+    track.scrollBy({ left:distance + (current.offsetWidth - track.clientWidth) / 2, behavior });
+  }
+  if (!scroll) return;
+  const destination = category === "ai-tools"
     ? document.querySelector(".ai-plans")
-    : button.dataset.category === "games"
+    : category === "games"
       ? document.querySelector(".game-plans")
       : document.querySelector("#plans");
-  destination?.scrollIntoView({ behavior: "smooth", block: "start" });
+  destination?.scrollIntoView({ behavior, block: "start" });
+};
+document.querySelectorAll("[data-menu-category], [data-browse]").forEach((control) => {
+  control.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const { menuCategory, browse } = control.dataset;
+    if (menuCategory) closeMobileMenu();
+    // Hero links use their native section anchors after the filter is applied.
+    selectCategory(menuCategory || browse, !browse);
+  });
 });
+categoryBar?.addEventListener("click", (event) => {
+  const button = event.target.closest(".category-btn");
+  if (button) selectCategory(button.dataset.category);
+});
+const cardMotion = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
 if (window.matchMedia("(pointer: fine)").matches) {
   document.querySelectorAll(".plan-card").forEach((card) => {
+    let frame = 0;
     card.addEventListener("pointermove", (event) => {
-      const rect = card.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-      card.style.transform = `perspective(900px) translateY(-10px) scale(1.012) rotateX(${-y * 7}deg) rotateY(${x * 7}deg)`;
+      if (!cardMotion.matches || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        card.style.setProperty("--light-x", `${x * 100}%`);
+        card.style.setProperty("--light-y", `${y * 100}%`);
+        card.style.transform = `perspective(1100px) translateY(-5px) rotateX(${(0.5 - y) * 4}deg) rotateY(${(x - 0.5) * 4}deg)`;
+      });
     });
     card.addEventListener("pointerleave", () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
       card.style.transform = "";
     });
   });
@@ -1197,7 +1218,7 @@ const sectionObserver = new IntersectionObserver((entries, observer) => {
     entry.target.classList.add("section-visible");
     observer.unobserve(entry.target);
   });
-}, { threshold: 0.12 });
+}, { threshold: 0, rootMargin: "0px 0px 60px" });
 
 revealSections.forEach((section) => {
   section.classList.add("section-reveal");
