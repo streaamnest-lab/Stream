@@ -180,8 +180,5 @@
     button.textContent = "System requirements";
     button.onclick = () => openRequirements(title);
     card.append(button);
-    card.addEventListener("click", event => {
-      if (!event.target.closest("button, a, input, select, textarea")) openRequirements(title);
-    });
   });
 })();

@@ -714,9 +714,9 @@ document.querySelectorAll("[data-plan]").forEach((button) => {
     const card = button.closest(".plan-card");
     const plan = card.querySelector("h3")?.textContent.trim() || button.dataset.plan;
     const selectedDuration = card.querySelector(".plan-duration")?.value || "";
-    const priceText = selectedDuration || card.querySelector(".price")?.textContent || "";
+    const priceText = card.querySelector(".offer-price-value")?.textContent || selectedDuration || card.querySelector(".price")?.textContent || "";
     const amount = priceText.replace(/,/g, "").match(/\d+/)?.[0] || "0";
-    const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price span")?.textContent.replace("/", "").trim() || "";
+    const duration = selectedDuration.split(" / ")[1] || card.querySelector(".price > span:not(.offer-price)")?.textContent.replace("/", "").trim() || "";
     activeOrder = { plan, amount, duration };
     checkoutPlan.textContent = duration ? `${plan} · ${duration}` : plan;
     checkoutAmount.textContent = `₹${amount}`;
@@ -724,7 +724,7 @@ document.querySelectorAll("[data-plan]").forEach((button) => {
     const checkoutEmail = document.getElementById("checkout-customer-email");
     checkoutEmail.value = currentUser?.email || "";
     checkoutEmail.readOnly = Boolean(currentUser?.emailVerified);
-    document.getElementById("checkout-customer-name").value = currentUser.displayName || "";
+    document.getElementById("checkout-customer-name").value = currentUser?.displayName || "";
     document.getElementById("checkout-whatsapp").value = "";
     activePaymentId = null;
     showCheckoutStep("checkout-details-step");
@@ -841,7 +841,7 @@ document.getElementById("confirm-whatsapp")?.addEventListener("click", (event) =
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
     closeCheckout();
     closeOrders();
     closeAuth();
@@ -1006,6 +1006,102 @@ document.querySelectorAll(".plan-card").forEach((card) => {
   buyButton.insertAdjacentElement("afterend", link);
 });
 
+// Keep the card as the single source of pricing, stock and checkout actions.
+const preview = document.getElementById("product-preview");
+const previewBuy = preview.querySelector(".preview-buy");
+const previewSpecs = preview.querySelector(".preview-specs");
+const previewEnquiry = preview.querySelector(".plan-enquiry");
+let previewCard = null;
+
+function refreshPreview() {
+  const price = previewCard.querySelector(".price").cloneNode(true);
+  price.removeAttribute("id");
+  preview.querySelector(".preview-price").replaceChildren(price);
+  const enquiry = previewCard.querySelector(".plan-enquiry");
+  previewEnquiry.hidden = !enquiry;
+  if (enquiry) previewEnquiry.href = enquiry.href;
+  else previewEnquiry.removeAttribute("href");
+}
+
+let previewItems = [];
+function openPreview(card) {
+  if (!preview.open) previewItems = planCards.filter(item => !item.closest("[hidden]"));
+  const position = previewItems.indexOf(card) + 1;
+  preview.querySelector(".preview-position").textContent = `${position} / ${previewItems.length}`;
+  preview.querySelectorAll("[data-step]").forEach(button => { button.disabled = previewItems.length < 2; });
+  previewCard = card;
+  const buy = card.querySelector("button[data-plan]");
+  const artwork = card.querySelector(".service-logo, .combo-logo, .game-bundle-art");
+  const category = card.closest(".game-plans") ? "PC games" :
+    card.dataset.category === "ai-tools" ? "AI & creative tools" :
+    card.dataset.category === "music" ? "Music" :
+    card.querySelector(".combo-logo") ? "Combo offers" : "OTT platforms";
+  preview.querySelector(".preview-category").textContent = buy ? category : "Out of stock";
+  preview.querySelector("#preview-title").textContent = card.querySelector("h3").textContent;
+  const art = preview.querySelector(".preview-art");
+  art.hidden = !artwork;
+  art.replaceChildren();
+  if (artwork) {
+    const copy = artwork.cloneNode(true);
+    copy.style.background = getComputedStyle(artwork).background;
+    art.append(copy);
+  }
+  preview.querySelector(".preview-features").replaceChildren(
+    ...Array.from(card.querySelectorAll("ul li"), item => item.cloneNode(true))
+  );
+  const options = preview.querySelector(".preview-options");
+  options.replaceChildren(options.querySelector("legend"));
+  const duration = card.querySelector(".plan-duration");
+  options.hidden = !duration || !buy;
+  if (!options.hidden) {
+    for (const option of duration.options) {
+      const label = document.createElement("label");
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "preview-duration";
+      radio.value = option.value;
+      radio.checked = option.selected;
+      const [amount, period] = option.value.split(" / ");
+      const cost = document.createElement("strong");
+      cost.textContent = amount;
+      label.append(radio, period, cost);
+      options.append(label);
+    }
+    options.onchange = event => {
+      duration.value = event.target.value;
+      duration.dispatchEvent(new Event("change", { bubbles:true }));
+      refreshPreview();
+    };
+  }
+  previewBuy.disabled = !buy || buy.disabled;
+  previewBuy.textContent = previewBuy.disabled ? "Currently Unavailable" : buy.textContent;
+  previewSpecs.hidden = !card.querySelector(".requirements-trigger");
+  refreshPreview();
+  if (!preview.open) preview.showModal();
+  preview.querySelector(".preview-body").scrollTop = 0;
+}
+
+preview.querySelectorAll("[data-step]").forEach(button => {
+  button.onclick = () => {
+    const next = previewItems.indexOf(previewCard) + Number(button.dataset.step);
+    openPreview(previewItems[(next + previewItems.length) % previewItems.length]);
+  };
+});
+preview.querySelector(".preview-close").onclick = () => preview.close();
+preview.addEventListener("click", event => {
+  if (event.target !== preview) return;
+  const bounds = preview.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom) preview.close();
+});
+previewBuy.onclick = () => {
+  const buy = previewCard.querySelector("button[data-plan]");
+  if (!buy || buy.disabled) return;
+  preview.close();
+  buy.click();
+};
+previewSpecs.onclick = () => previewCard.querySelector(".requirements-trigger")?.click();
+
 const categoryBar = document.querySelector(".category-bar");
 const syncMobileCategoryOffset = () => {
   if (!categoryBar) return;
@@ -1128,6 +1224,19 @@ const musicPlans = new Set(["Spotify Premium", "Apple Music"]);
 planCards.forEach((card) => {
   const section = card.closest(".plans");
   const title = card.querySelector("h3")?.textContent.trim();
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "preview-trigger";
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.setAttribute("aria-label", `Preview ${title}`);
+  trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg> Preview';
+  card.querySelector("ul").after(trigger);
+  card.addEventListener("click", event => {
+    if (!trigger.contains(event.target) && event.target.closest("button,a,input,select,textarea,label")) return;
+    if (!trigger.contains(event.target) && window.getSelection()?.toString()) return;
+    trigger.focus({ preventScroll:true });
+    openPreview(card);
+  });
   card.dataset.category = section?.classList.contains("ai-plans")
     ? "ai-tools"
     : section?.classList.contains("game-plans")

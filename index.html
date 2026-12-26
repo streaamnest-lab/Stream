@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>StreemNest</title><link rel="icon" type="image/png" href="assets/streemnest-official.png?v=crimson-logo-20261219"><link rel="stylesheet" href="style.css?v=showcase-motion-3">
+  <title>StreemNest</title><link rel="icon" type="image/png" href="assets/streemnest-official.png?v=crimson-logo-20261219"><link rel="stylesheet" href="style.css?v=preview-2">
 </head>
 <body class="splash-active">
   <div class="splash-screen" id="splash-screen" role="status" aria-label="Introducing StreamNest">
@@ -297,10 +297,33 @@
     }
   }, 5000);
 </script>
-<script type="module" src="script.js?v=showcase-motion-3"></script>
+<dialog id="product-preview" aria-labelledby="preview-title">
+  <div class="preview-toolbar">
+    <button type="button" data-step="-1" aria-label="Previous product">‹</button>
+    <span class="preview-position"></span>
+    <button type="button" data-step="1" aria-label="Next product">›</button>
+    <button type="button" class="preview-close" aria-label="Close preview" autofocus>×</button>
+  </div>
+  <div class="preview-body">
+    <div class="preview-art" aria-hidden="true"></div>
+    <div class="preview-info">
+      <p class="preview-category"></p>
+      <h2 id="preview-title" aria-live="polite"></h2>
+      <ul class="preview-features"></ul>
+      <fieldset class="preview-options"><legend>Choose duration</legend></fieldset>
+      <button type="button" class="preview-specs">System requirements</button>
+      <a class="plan-enquiry" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp ↗</a>
+    </div>
+  </div>
+  <div class="preview-actions">
+    <div class="preview-price" aria-live="polite"></div>
+    <button type="button" class="preview-buy">Buy Now</button>
+  </div>
+</dialog>
+<script type="module" src="script.js?v=preview-2"></script>
 <link rel="stylesheet" href="game-requirements.css">
 <script defer src="game-requirements-data.js"></script>
-<script defer src="game-requirements.js"></script>
+<script defer src="game-requirements.js?v=preview-1"></script>
 <a class="whatsapp-float" href="https://wa.me/918921945009" target="_blank" rel="noopener" aria-label="Chat with StreeamNest on WhatsApp"><span>✆</span><b>WhatsApp</b></a>
 </body>
 </html>
