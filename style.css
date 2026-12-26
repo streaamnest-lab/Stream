@@ -1441,4 +1441,18 @@ footer .logo { color:#fff; }
   .hero-showcase-game img { height:61px; }
   .hero-showcase span { font-size:10px; }
   .hero-visual-caption { margin-top:2px; padding:9px 17px; }
+  .category-bar { display:block; }
+  .category-track {
+    width:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    touch-action:pan-x;
+    overscroll-behavior-x:contain;
+    cursor:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  .category-track::-webkit-scrollbar { display:none; }
+  .category-loop { width:max-content; min-width:0; transform:none !important; }
+  .category-loop > .category-btn { flex:0 0 auto; min-width:112px; }
 }

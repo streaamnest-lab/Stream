@@ -1025,6 +1025,7 @@ const categoryButtons = [...(categoryBar?.querySelectorAll(".category-btn") || [
 if (categoryBar && categoryButtons.length) {
   const viewport = categoryBar.querySelector(".category-track");
   const track = categoryBar.querySelector(".category-loop");
+  const useNativeMobileScroll = window.matchMedia("(max-width:700px)").matches;
   const originals = [...track.children];
   const appendCloneSet = () => originals.forEach((button) => {
     const clone = button.cloneNode(true);
@@ -1033,7 +1034,7 @@ if (categoryBar && categoryButtons.length) {
     clone.tabIndex = -1;
     track.append(clone);
   });
-  appendCloneSet();
+  if (!useNativeMobileScroll) appendCloneSet();
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let groupWidth = 0;
@@ -1055,13 +1056,13 @@ if (categoryBar && categoryButtons.length) {
     if (!first || !last) return;
     groupWidth = last.offsetLeft + last.offsetWidth - first.offsetLeft;
     // Keep enough repeated content beyond the viewport at every orientation.
-    while (groupWidth && track.scrollWidth < viewport.clientWidth + groupWidth) appendCloneSet();
+    while (!useNativeMobileScroll && groupWidth && track.scrollWidth < viewport.clientWidth + groupWidth) appendCloneSet();
     offset = groupWidth ? offset % groupWidth : 0;
     track.style.transform = `translate3d(${-offset}px,0,0)`;
   };
   const stop = () => { if (frame) cancelAnimationFrame(frame); frame = 0; lastFrame = 0; };
   const tick = (time) => {
-    if (document.hidden || reducedMotion.matches || pauseReasons.size || dragging || !groupWidth) { stop(); return; }
+    if (useNativeMobileScroll || document.hidden || reducedMotion.matches || pauseReasons.size || dragging || !groupWidth) { stop(); return; }
     if (lastFrame) {
       const elapsed = time - lastFrame;
       offset += elapsed * 0.022;
@@ -1071,7 +1072,7 @@ if (categoryBar && categoryButtons.length) {
     track.style.transform = `translate3d(${-offset}px,0,0)`;
     frame = requestAnimationFrame(tick);
   };
-  const start = () => { if (!frame && !reducedMotion.matches && !document.hidden && !pauseReasons.size && !dragging) frame = requestAnimationFrame(tick); };
+  const start = () => { if (!useNativeMobileScroll && !frame && !reducedMotion.matches && !document.hidden && !pauseReasons.size && !dragging) frame = requestAnimationFrame(tick); };
   const pause = (reason) => { pauseReasons.add(reason); stop(); categoryBar.classList.add("is-paused"); };
   const resume = (reason) => { pauseReasons.delete(reason); if (!pauseReasons.size) { categoryBar.classList.remove("is-paused"); start(); } };
   const observer = new ResizeObserver(measure);
@@ -1080,6 +1081,7 @@ if (categoryBar && categoryButtons.length) {
   document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
   reducedMotion.addEventListener?.("change", () => reducedMotion.matches ? stop() : start());
   categoryBar.addEventListener("pointerdown", (event) => {
+    if (useNativeMobileScroll) return;
     if (event.button !== undefined && event.button !== 0) return;
     clearTimeout(resumeTimer);
     pause("interaction");
