@@ -1,0 +1,34 @@
+.streem-gadgets-page { min-height:100vh; background:radial-gradient(ellipse at 78% 8%,rgba(148,0,22,.18),transparent 34%),#060608; }
+.streem-gadgets-page header { justify-content:space-between; }
+.streem-gadgets-page header .logo { display:flex; align-items:center; }
+.streem-gadgets-page header nav { display:flex; align-items:center; gap:clamp(12px,3vw,40px); }
+.streem-gadgets-page header nav a { color:#d8d5d8; text-decoration:none; font-size:14px; font-weight:700; }
+.streem-gadgets-page header nav a:hover,.streem-gadgets-page header nav a.active { color:#ff5364; }
+.streem-gadgets-hero { width:min(1180px,calc(100% - 40px)); min-height:420px; margin:34px auto 0; padding:clamp(34px,7vw,86px); border:1px solid rgba(242,35,56,.25); border-radius:28px; background:radial-gradient(ellipse at 78% 48%,rgba(183,12,35,.28),transparent 37%),linear-gradient(130deg,#121115,#08080a 65%,#17080c); box-shadow:0 28px 80px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.04); }
+.streem-gadgets-hero h1 { margin:16px 0; color:#fff; font-size:clamp(42px,8vw,82px); line-height:.98; letter-spacing:-.055em; }
+.streem-gadgets-hero h1 span { color:#f22a43; }
+.streem-gadgets-hero > p:not(.hero-kicker) { max-width:550px; margin:0 0 24px; color:#c2bbc0; font-size:clamp(15px,2vw,18px); line-height:1.7; }
+.streem-gadget-categories { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; width:min(1180px,calc(100% - 40px)); margin:24px auto 72px; }
+.streem-gadget-category { min-height:280px; padding:clamp(22px,4vw,40px); border:1px solid rgba(241,43,62,.2); border-radius:20px; background:linear-gradient(145deg,#151318,#0d0d11 70%,#17090d); }
+.streem-gadget-category.collectible { background:radial-gradient(ellipse at 100% 0,rgba(130,19,41,.2),transparent 50%),linear-gradient(145deg,#151318,#0d0d11 70%,#17090d); }
+.streem-gadget-icon { display:grid; width:48px; height:48px; place-items:center; margin-bottom:22px; border:1px solid rgba(255,75,97,.4); border-radius:15px; color:#ff6475; background:rgba(177,22,46,.16); font-size:28px; }
+.streem-gadget-category .small-title { margin:0 0 9px; color:#ff6b7b; font-size:10px; font-weight:850; letter-spacing:.2em; }
+.streem-gadget-category h2 { margin:0 0 12px; color:#fff; font-size:clamp(23px,3vw,32px); letter-spacing:-.04em; }
+.streem-gadget-category > p:not(.small-title) { max-width:440px; color:#aca6ad; line-height:1.65; }
+.streem-gadget-category > a { display:inline-flex; align-items:center; gap:8px; margin-top:16px; color:#fff; font-size:13px; font-weight:750; text-decoration:none; }
+.streem-gadget-category > a:hover { color:#ff6475; }
+.streem-gadgets-page footer .logo { display:flex; justify-content:center; }
+.streem-gadgets-page footer p a { color:#ff6475; text-decoration:none; }
+@media (max-width:700px) {
+  .streem-gadgets-page header { min-height:74px; }
+  .streem-gadgets-page header .logo img { width:42px; height:42px; }
+  .streem-gadgets-page header nav { gap:10px; }
+  .streem-gadgets-page header nav a { font-size:11px; }
+  .streem-gadgets-hero { min-height:360px; margin-top:16px; padding:34px 24px; border-radius:20px; }
+  .streem-gadget-categories { grid-template-columns:1fr; width:calc(100% - 32px); margin-top:16px; }
+}
+@media (max-width:420px) {
+  .streem-gadgets-page header { width:calc(100% - 20px); }
+  .streem-gadgets-page header nav { gap:8px; }
+  .streem-gadgets-page header nav a { font-size:10px; }
+}
