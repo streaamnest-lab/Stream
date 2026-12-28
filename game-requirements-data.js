@@ -327,5 +327,24 @@ window.streemNestGameRequirements = {
       null,
       "140 GB SSD"
     ]
+  },
+  "Phantom Blade Zero": {
+    "source": "https://store.steampowered.com/app/4115450/Phantom_Blade_Zero/",
+    "minimum": [
+      "Windows 10/11 64-bit",
+      "Intel Core i7-8700K / AMD Ryzen 5 3600",
+      "16 GB RAM",
+      "NVIDIA GeForce GTX 1660 6GB / AMD Radeon RX 5500 XT 8GB",
+      "Version 12",
+      "145 GB SSD"
+    ],
+    "recommended": [
+      "Windows 10/11 64-bit",
+      "Intel Core i5-10600K / AMD Ryzen 5 5600X",
+      "16 GB RAM",
+      "NVIDIA GeForce RTX 3060 Ti 8GB / AMD Radeon RX 6700 XT 12GB",
+      "Version 12",
+      "145 GB SSD"
+    ]
   }
 };
