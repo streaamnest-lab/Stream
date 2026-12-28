@@ -885,7 +885,6 @@ const pricingPlans = {
   "Netflix Premium": [["₹145", "1 MONTH"], ["₹330", "3 MONTHS"], ["₹649", "6 MONTHS"], ["₹1050", "YEARLY"]],
   "Amazon Prime Video": [["₹80", "1 MONTH"], ["₹350", "6 MONTHS"], ["₹549", "YEARLY"]],
   "JioHotstar Premium": [["₹150", "1 MONTH"], ["₹349", "3 MONTHS"], ["₹659", "6 MONTHS"], ["₹1050", "YEARLY"]],
-  "Canva Pro": [["₹75", "1 MONTH"], ["₹249", "YEARLY"]],
   "ZEE5 4K": [["₹150", "1 MONTH"], ["₹169", "3 MONTHS"], ["₹269", "6 MONTHS"], ["₹359", "YEARLY"]],
   "SonyLIV Premium": [["₹99", "1 MONTH"], ["₹189", "3 MONTHS"], ["₹359", "6 MONTHS"], ["₹469", "YEARLY"]],
   "Spotify Premium": [["₹159", "3 MONTHS"], ["₹259", "6 MONTHS"], ["₹449", "YEARLY"]],
@@ -1033,7 +1032,6 @@ function openPreview(card) {
   const buy = card.querySelector("button[data-plan]");
   const artwork = card.querySelector(".service-logo, .combo-logo, .game-bundle-art");
   const category = card.closest(".game-plans") ? "PC games" :
-    card.dataset.category === "ai-tools" ? "AI & creative tools" :
     card.dataset.category === "music" ? "Music" :
     card.querySelector(".combo-logo") ? "Combo offers" : "OTT platforms";
   preview.querySelector(".preview-category").textContent = buy ? category : "Out of stock";
@@ -1237,15 +1235,13 @@ planCards.forEach((card) => {
     trigger.focus({ preventScroll:true });
     openPreview(card);
   });
-  card.dataset.category = section?.classList.contains("ai-plans")
-    ? "ai-tools"
-    : section?.classList.contains("game-plans")
+  card.dataset.category = section?.classList.contains("game-plans")
       ? ["AAA Games Bundle", "Spider-Man Games Combo"].includes(title) ? "games combo" : "games"
       : comboPlans.has(title)
         ? "combo"
         : musicPlans.has(title)
           ? "music"
-          : title === "Canva Pro" ? "ai-tools" : "ott";
+          : "ott";
 });
 
 const applyCategory = (category) => {
@@ -1274,9 +1270,7 @@ const selectCategory = (category, scroll = true) => {
     track.scrollBy({ left:distance + (current.offsetWidth - track.clientWidth) / 2, behavior });
   }
   if (!scroll) return;
-  const destination = category === "ai-tools"
-    ? document.querySelector(".ai-plans")
-    : category === "games"
+  const destination = category === "games"
       ? document.querySelector(".game-plans")
       : document.querySelector("#plans");
   destination?.scrollIntoView({ behavior, block: "start" });

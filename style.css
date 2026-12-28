@@ -152,7 +152,6 @@ footer { border-top:1px solid var(--line); padding:30px; text-align:center; colo
   transform:translateY(0) scale(.98);
 }
 
-.service-logo.canva-logo { background:radial-gradient(circle at 50% 35%,#b652da 0,#5b2bae 36%,#0c153e 76%); }
 .canva-wordmark { position:relative; z-index:1; color:#fff; font-family:cursive; font-size:58px; font-weight:700; font-style:italic; text-shadow:0 8px 20px rgba(0,0,0,.38); }
 .service-logo.zee5-logo { background:radial-gradient(circle,#ffce3b 0 7%,#ed554b 15%,#932f92 35%,#142c77 61%,#071018 85%); }
 .zee5-wordmark { position:relative; z-index:1; color:#fff; font-size:55px; font-weight:800; letter-spacing:-4px; text-shadow:0 5px 14px rgba(0,0,0,.5); }
@@ -536,17 +535,6 @@ nav { gap:47px; } nav a { position:relative; padding:13px 11px; color:#ededed; f
 
 
 
-/* Brand-matched glow for each plan logo tile. */
-.plans .service-logo.claude-logo { background:radial-gradient(circle at 50% 35%,#f2a17f 0,#713e3b 38%,#1b1115 78%) !important; }
-.plans .service-logo.gpt-logo { background:radial-gradient(circle at 50% 35%,#69bca9 0,#24594f 38%,#101719 78%) !important; }
-.plans .service-logo.lovable-logo { background:radial-gradient(circle at 50% 35%,#ff87bd 0,#933b75 38%,#1a1020 78%) !important; }
-.plans .service-logo.grok-logo { background:radial-gradient(circle at 50% 35%,#69717a 0,#292e34 40%,#0c0e11 78%) !important; }
-.plans .service-logo.picsart-logo { background:radial-gradient(circle at 50% 35%,#ff54b7 0,#782ed1 40%,#15102b 78%) !important; }
-.plans .service-logo.gemini-logo { background:radial-gradient(circle at 50% 35%,#4285f4 0,#6538a8 42%,#12182c 78%) !important; }
-.plans .service-logo.elevenlabs-logo { background:radial-gradient(circle at 50% 35%,#41434a 0,#1e2025 42%,#090a0d 78%) !important; }
-.plans .service-logo.grammarly-logo { background:radial-gradient(circle at 50% 35%,#18b795 0,#126752 42%,#0a1717 78%) !important; }
-.plans .service-logo.alight-motion-logo { background:radial-gradient(circle at 50% 35%,#23dccc 0,#3856c7 42%,#17122e 78%) !important; }
-.plans .service-logo.duolingo-logo { background:radial-gradient(circle at 50% 35%,#9ce52b 0,#4c9b24 42%,#122116 78%) !important; }
 /* Distinct title treatments for game plan cards. */
 .plans .game-art { display:flex; align-items:center; justify-content:center; text-align:center; }
 .plans .game-art img { position:relative; z-index:1; width:92%; height:82px; max-width:250px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
@@ -1319,23 +1307,6 @@ footer .logo { color:#fff; }
 .hero-showcase span { position:relative; z-index:1; color:#e5cdd1; font-size:12px; font-weight:650; }
 .hero-showcase-netflix { transform:rotate(-2deg); }
 .hero-showcase-prime { transform:rotate(2deg); animation-delay:-1.4s; }
-.hero-showcase-tools {
-  transform:rotate(2deg);
-  animation-delay:-2.7s;
-  background:linear-gradient(145deg,rgba(65,13,28,.94),rgba(29,6,15,.96));
-}
-.hero-tools-icon {
-  display:grid;
-  width:54px;
-  height:54px;
-  place-items:center;
-  border:1px solid rgba(237,35,74,.44);
-  border-radius:17px;
-  background:linear-gradient(145deg,#7f1230,#390b1b);
-  color:#ff7892;
-  font-size:28px;
-  box-shadow:0 8px 24px rgba(180,15,51,.22);
-}
 .hero-showcase-game { transform:rotate(-2deg); animation-delay:-.8s; }
 .hero-showcase-game img { width:100%; height:76px; }
 @keyframes showcase-float { 50% { translate:0 -4px; } }
@@ -1364,7 +1335,6 @@ footer .logo { color:#fff; }
   .hero-visual { width:min(100%,470px); min-height:320px; padding:15px 12px 0; gap:10px; }
   .hero-showcase { min-height:112px; border-radius:18px; gap:7px; }
   .hero-showcase img { height:48px; }
-  .hero-tools-icon { width:43px; height:43px; border-radius:13px; font-size:23px; }
   .hero-showcase-game img { height:61px; }
   .hero-showcase span { font-size:10px; }
   .category-bar { display:block; }
@@ -1435,15 +1405,11 @@ footer .logo { color:#fff; }
 .hero-showcase-prime::before {
   background:repeating-radial-gradient(ellipse at 10% 110%,transparent 0 9px,rgba(237,23,61,.34) 10px,transparent 11px);
 }
-.hero-showcase-tools::before {
-  background:radial-gradient(circle,rgba(255,120,146,.5) 1px,transparent 1.4px) 0 0/12px 12px;
-}
 .hero-showcase-game::before {
   background:linear-gradient(90deg,rgba(237,23,61,.3) 1px,transparent 1px),
              linear-gradient(rgba(237,23,61,.3) 1px,transparent 1px);
   background-size:18px 18px;
 }
-.hero-showcase .hero-tools-icon { position:relative; padding:8px; }
 .hero-showcase span { font-size:13px; letter-spacing:.02em; }
 .hero-showcase:is(:focus-visible,:hover) {
   z-index:2;
