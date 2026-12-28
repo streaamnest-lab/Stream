@@ -1240,7 +1240,7 @@ planCards.forEach((card) => {
   card.dataset.category = section?.classList.contains("ai-plans")
     ? "ai-tools"
     : section?.classList.contains("game-plans")
-      ? title === "AAA Games Bundle" ? "games combo" : "games"
+      ? ["AAA Games Bundle", "Spider-Man Games Combo"].includes(title) ? "games combo" : "games"
       : comboPlans.has(title)
         ? "combo"
         : musicPlans.has(title)

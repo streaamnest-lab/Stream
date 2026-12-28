@@ -811,6 +811,9 @@ img,svg,video,canvas { max-width:100%; }
 .plans .game-assassins { background:radial-gradient(circle at 50% 38%,#a6753a,#4f3022 44%,#101012 82%) !important; }
 .plans .game-phantom { background:radial-gradient(ellipse at 50% 35%,#5b2027,#211116 46%,#08090d 84%) !important; }
 .plans .game-phantom img { width:88%; max-width:245px; height:82px; object-fit:contain; filter:drop-shadow(0 3px 10px rgba(220,35,48,.3)); }
+.plans .spider-man-combo { display:flex; align-items:center; justify-content:center; gap:5px; background:linear-gradient(135deg,#3c1018,#111116 58%,#35101a) !important; }
+.plans .spider-man-combo img { width:25%; max-width:74px; height:64px; object-fit:contain; }
+.plans .spider-man-combo b { flex:0 0 auto; color:#f4d9dc; font-size:15px; }
 .plans .game-assassins span { color:#f4e3c5; font-family:Georgia,serif; font-size:clamp(15px,2.1vw,21px); font-weight:700; letter-spacing:.12em; line-height:1.2; text-shadow:0 3px 12px #000; }
 .plans .game-assassins span b { color:#fff; font-size:1.12em; }
 .plans .game-assassins span small { display:block; margin-top:5px; color:#e9b46e; font-size:.52em; letter-spacing:.3em; }

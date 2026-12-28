@@ -25,6 +25,7 @@
     "The Last of Us Part II", "Ghost of Tsushima", "Days Gone",
     "Horizon Zero Dawn", "Horizon Forbidden West"
   ];
+  const spiderManComboGames = ["Spider-Man 2", "Spider-Man Miles Morales", "Spider-Man Remastered"];
   const dialog = document.createElement("dialog");
   dialog.className = "requirements-dialog";
   dialog.setAttribute("aria-labelledby", "requirements-title");
@@ -67,22 +68,26 @@
     label.className = "requirements-label";
     label.textContent = "SYSTEM REQUIREMENTS";
     dialog.append(close, heading, label);
-    if (title === "AAA Games Bundle") {
+    if (title === "AAA Games Bundle" || title === "Spider-Man Games Combo") {
+      const games = title === "Spider-Man Games Combo" ? spiderManComboGames : bundleGames;
       const note = document.createElement("p");
-      note.textContent = "Select a game shown in the bundle artwork to view its PC requirements.";
+      note.textContent = "Select an included game to view its PC requirements.";
       const list = document.createElement("div");
       list.className = "bundle-requirements-list";
-      bundleGames.forEach(game => {
+      games.forEach(game => {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = game;
-        button.onclick = () => openRequirements(game, true);
+        button.onclick = () => openRequirements(game, title);
         list.append(button);
       });
-      const caveat = document.createElement("p");
-      caveat.className = "bundle-requirements-note";
-      caveat.textContent = "The artwork repeats God of War and shows Uncharted: Legacy of Thieves Collection. Its PC requirements cover the collection.";
-      dialog.append(note, list, caveat);
+      dialog.append(note, list);
+      if (title === "AAA Games Bundle") {
+        const caveat = document.createElement("p");
+        caveat.className = "bundle-requirements-note";
+        caveat.textContent = "The artwork repeats God of War and shows Uncharted: Legacy of Thieves Collection. Its PC requirements cover the collection.";
+        dialog.append(caveat);
+      }
     } else if (!spec) {
       const message = document.createElement("p");
       message.textContent = "Requirements currently unavailable";
@@ -165,7 +170,7 @@
       back.type = "button";
       back.className = "requirements-back";
       back.textContent = "← Back to bundle";
-      back.onclick = () => openRequirements("AAA Games Bundle");
+      back.onclick = () => openRequirements(fromBundle);
       dialog.prepend(back);
     }
     if (!dialog.open) dialog.showModal();
