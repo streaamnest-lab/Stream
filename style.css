@@ -809,6 +809,9 @@ img,svg,video,canvas { max-width:100%; }
 .plans .game-uncharted { background:radial-gradient(circle at 50% 40%,#34414b,#15202a 55%,#0b1117) !important; }
 .plans .game-tomb-raider { background:radial-gradient(circle at 50% 40%,#e5e1cf,#c9c4ab 58%,#918d75) !important; }
 .plans .game-assassins { background:radial-gradient(circle at 50% 38%,#a6753a,#4f3022 44%,#101012 82%) !important; }
+.plans .game-phantom { background:radial-gradient(ellipse at 50% 35%,#5b2027,#211116 46%,#08090d 84%) !important; }
+.plans .game-phantom span { color:#e8d8cf; font-family:Georgia,"Times New Roman",serif; font-size:clamp(18px,2.1vw,23px); font-weight:700; letter-spacing:.12em; line-height:1.2; text-align:center; text-shadow:0 2px 12px #000,0 0 18px rgba(221,35,48,.45); }
+.plans .game-phantom span b { color:#e23a42; font-size:1.12em; letter-spacing:.09em; }
 .plans .game-assassins span { color:#f4e3c5; font-family:Georgia,serif; font-size:clamp(15px,2.1vw,21px); font-weight:700; letter-spacing:.12em; line-height:1.2; text-shadow:0 3px 12px #000; }
 .plans .game-assassins span b { color:#fff; font-size:1.12em; }
 .plans .game-assassins span small { display:block; margin-top:5px; color:#e9b46e; font-size:.52em; letter-spacing:.3em; }
