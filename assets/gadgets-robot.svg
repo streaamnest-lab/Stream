@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 100">
+  <defs>
+    <radialGradient id="pearl" cx=".36" cy=".2" r=".83">
+      <stop stop-color="#fff"/><stop offset=".57" stop-color="#fff7f2"/>
+      <stop offset=".92" stop-color="#aaa0b1"/><stop offset="1" stop-color="#ee96ac"/>
+    </radialGradient>
+    <linearGradient id="red" x2=".2" y2="1">
+      <stop stop-color="#ff8592"/><stop offset=".38" stop-color="#ff2149"/><stop offset="1" stop-color="#900529"/>
+    </linearGradient>
+    <linearGradient id="visor" x2=".3" y2="1">
+      <stop stop-color="#504759"/><stop offset=".65" stop-color="#0d0b17"/><stop offset="1" stop-color="#29101e"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-7 66 50)">
+    <path d="M15 57C15-11 117-11 117 57" fill="none" stroke="url(#red)" stroke-width="9"/>
+    <rect x="16" y="16" width="100" height="77" rx="36" fill="url(#pearl)"/>
+    <rect x="25" y="32" width="82" height="51" rx="25" fill="url(#visor)" stroke="#766b7c" stroke-width="2"/>
+    <path d="M35 42q6-6 17-6h9" fill="none" stroke="#ffffff60" stroke-width="2" stroke-linecap="round"/>
+    <g fill="url(#red)" stroke="#480d24" stroke-width="2">
+      <rect x="5" y="38" width="16" height="38" rx="8"/>
+      <rect x="111" y="38" width="16" height="38" rx="8"/>
+    </g>
+    <g stroke-linecap="round" fill="none">
+      <path d="M11 49v11m110-11v11" stroke="#ffd2cf" stroke-width="2.5"/>
+      <path d="M48 52v10m36-10v10" stroke="#ff435d" stroke-width="7"/>
+      <path d="M60 63q6 8 12 0" stroke="#ff6f84" stroke-width="3"/>
+    </g>
+  </g>
+</svg>
