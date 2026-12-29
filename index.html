@@ -2,25 +2,57 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Streem Digital Service | StreemNest</title><link rel="icon" type="image/png" href="assets/streemnest-official.png?v=crimson-logo-20261219"><link rel="stylesheet" href="style.css?v=gadgets-1">
+  <title>Streem Digital Service | StreemNest</title><link rel="icon" type="image/png" href="assets/streemnest-official.png?v=crimson-logo-20261219"><link rel="stylesheet" href="style.css?v=splash-4">
 </head>
 <body class="splash-active">
-  <div class="splash-screen" id="splash-screen" role="status" aria-label="Introducing StreamNest">
+  <div class="splash-screen" id="splash-screen" role="status" aria-label="Introducing StreemNest">
     <div class="splash-stage" aria-hidden="true">
+      <svg class="splash-rings" viewBox="0 0 500 500" fill="none">
+        <defs>
+          <linearGradient id="splash-light">
+            <stop stop-color="#ff173e" stop-opacity="0"/><stop offset=".8" stop-color="#ff2641"/><stop offset="1" stop-color="#fff4db"/>
+          </linearGradient>
+          <g id="splash-trail">
+            <path d="M40 250A210 210 0 0 1 250 40" stroke="url(#splash-light)" stroke-width="2.5"/>
+            <circle cx="250" cy="40" r="3.5" fill="#fff"/>
+          </g>
+        </defs>
+        <circle cx="250" cy="250" r="210" stroke="#ff44553d"/>
+        <circle cx="250" cy="250" r="224" stroke="#ff8b8b77" stroke-dasharray="1 10" stroke-width="4"/>
+        <g class="splash-trails">
+          <use href="#splash-trail"/><use href="#splash-trail" transform="rotate(180 250 250)"/>
+        </g>
+      </svg>
       <div class="splash-orbit">
-        <span class="splash-logo" style="--angle:0deg;--entry-x:-110vw"><img src="assets/logos/netflix.png" alt=""></span>
-        <span class="splash-logo" style="--angle:60deg;--entry-x:110vw"><img src="assets/logos/prime.png" alt=""></span>
-        <span class="splash-logo" style="--angle:120deg;--entry-x:-110vw"><img src="assets/logos/jio.png" alt=""></span>
-        <span class="splash-logo" style="--angle:180deg;--entry-x:110vw"><img src="assets/logos/zee5.png" alt=""></span>
-        <span class="splash-logo" style="--angle:240deg;--entry-x:-110vw"><img src="assets/logos/SonyLIV.png" alt=""></span>
-        <span class="splash-logo" style="--angle:300deg;--entry-x:110vw"><img src="assets/crunchyroll-logo-clean.png" alt=""></span>
+        <span class="splash-logo" style="--angle:0deg"><img src="assets/logos/netflix.png" alt=""></span>
+        <span class="splash-logo" style="--angle:60deg"><img src="assets/logos/prime.png" alt=""></span>
+        <span class="splash-logo" style="--angle:120deg"><img src="assets/logos/jio.png" alt=""></span>
+        <span class="splash-logo" style="--angle:180deg"><img src="assets/logos/zee5.png" alt=""></span>
+        <span class="splash-logo" style="--angle:240deg"><img src="assets/logos/SonyLIV.png" alt=""></span>
+        <span class="splash-logo" style="--angle:300deg"><img src="assets/crunchyroll-logo-clean.png" alt=""></span>
       </div>
       <div class="splash-brand" aria-label="StreemNest. Experience More. Spend Smarter.">
         <img class="splash-brand-mark" src="assets/streemnest-official.png?v=crimson-logo-20261219" alt="">
-        <p>EXPERIENCE MORE. SPEND SMARTER.</p>
+        <p>EXPERIENCE MORE. <span>SPEND SMARTER.</span></p>
       </div>
     </div>
   </div>
+  <script>
+    // Let the intro finish independently of the store's network imports.
+    (() => {
+      const screen = document.getElementById("splash-screen");
+      const finish = () => {
+        screen.classList.add("hide");
+        document.body.classList.remove("splash-active");
+        clearTimeout(fallback);
+      };
+      const fallback = setTimeout(finish, 3200);
+      screen.addEventListener("animationend", event => {
+        if (event.animationName === "splash-reveal") finish();
+      });
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+    })();
+  </script>
   <header>
     <div class="logo"><img src="assets/streemnest-official.png?v=crimson-logo-20261219" alt="StreemNest logo"></div>
     <nav id="primary-nav"><a class="active" href="#home">Home</a><a href="#how-it-works">How It Works</a><a href="gadgets-collectibles.html">Gadgets &amp; Collectibles</a><a href="#about">About Us</a><a href="#contact">Contact</a></nav>
@@ -159,7 +191,7 @@
     <details><summary>Can I play games offline?<span aria-hidden="true">+</span></summary><div class="faq-answer"><p>Some single-player games support offline gameplay. However, offline availability depends on the specific game and its platform requirements.</p></div></details>
     <details><summary>Is shared-account access safe?<span aria-hidden="true">+</span></summary><div class="faq-answer"><p>Shared-account access comes with certain limitations.</p></div></details>
   </div></section>
-  <section class="contact" id="contact"><h2>Need Help?</h2><p>Our support team is ready to help you choose a plan.</p><button>Contact Us</button></section>
+  <section class="contact" id="contact"><h2>Need Help?</h2><p>WhatsApp us at +91 99617 29067 for help choosing a plan.</p><button>Contact Us</button></section>
   <footer><div class="logo"><img src="assets/streemnest-official.png?v=crimson-logo-20261219" alt="StreemNest logo"></div><p>© 2026 StreemNest. All rights reserved.</p></footer>
   <div class="auth-modal" id="auth-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="auth-backdrop" data-close-auth></div>
@@ -302,10 +334,10 @@
     <button type="button" class="preview-buy">Buy Now</button>
   </div>
 </dialog>
-<script type="module" src="script.js?v=preview-2"></script>
+<script type="module" src="script.js?v=contact-3"></script>
 <link rel="stylesheet" href="game-requirements.css">
 <script defer src="game-requirements-data.js"></script>
 <script defer src="game-requirements.js?v=preview-1"></script>
-<a class="whatsapp-float" href="https://wa.me/918921945009" target="_blank" rel="noopener" aria-label="Chat with StreeamNest on WhatsApp"><span>✆</span><b>WhatsApp</b></a>
+<a class="whatsapp-float" href="https://wa.me/919961729067" target="_blank" rel="noopener" aria-label="Chat with StreeamNest on WhatsApp"><span>✆</span><b>WhatsApp</b></a>
 </body>
 </html>

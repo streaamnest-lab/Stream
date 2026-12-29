@@ -1,11 +1,30 @@
 const root = document.documentElement;
 const motionButton = document.querySelector(".motion");
+const mascot = document.querySelector(".mascot");
+mascot.addEventListener("click", () => mascot.classList.add("greeting"));
+mascot.addEventListener("animationend", event => {
+  if (event.animationName === "bot-greeting") mascot.classList.remove("greeting");
+});
 const detailDialogs = document.querySelectorAll(".details-dialog");
 const imagePreview = document.querySelector(".image-preview");
 const imagePreviewPhoto = document.querySelector(".image-preview-photo");
 const imagePreviewCaption = document.querySelector(".image-preview-caption");
 let activeGallery;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const filters = document.querySelectorAll("[data-filter]");
+const products = document.querySelectorAll("[data-category]");
+filters.forEach(filter => {
+  const category = filter.dataset.filter;
+  const matches = product => category === "all" || product.dataset.category === category;
+  const count = document.createElement("span");
+  count.textContent = Array.from(products).filter(matches).length;
+  filter.append(count);
+  filter.addEventListener("click", () => {
+    filters.forEach(button => button.setAttribute("aria-pressed", button === filter));
+    products.forEach(product => { product.hidden = !matches(product); });
+  });
+});
 
 document.querySelectorAll(".details-trigger").forEach(trigger => {
   trigger.addEventListener("click", () => document.getElementById(trigger.getAttribute("aria-controls")).showModal());
@@ -118,6 +137,7 @@ imagePreview.addEventListener("click", event => {
 imagePreview.addEventListener("close", () => activeGallery.zoom.focus());
 
 function setPaused(paused) {
+  mascot.disabled = paused;
   // Leave the product and order link visible even if paused mid-entrance.
   if (paused) root.classList.add("entered");
   root.classList.toggle("paused", paused);
@@ -127,6 +147,7 @@ function setPaused(paused) {
 }
 
 setPaused(reducedMotion.matches);
+if (!mascot.disabled) mascot.classList.add("greeting");
 motionButton.hidden = false;
 motionButton.addEventListener("click", () => {
   setPaused(!root.classList.contains("paused"));

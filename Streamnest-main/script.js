@@ -1,4 +1,7 @@
-const whatsappNumber = "918921945009";
+const whatsappNumber = "919961729067";
+document.querySelector(".contact button")?.addEventListener("click", () => {
+  window.open(`https://wa.me/${whatsappNumber}`, "_blank", "noopener,noreferrer");
+});
 const dismissSplash = () => {
   const splash = document.getElementById("splash-screen");
   if (!splash) {

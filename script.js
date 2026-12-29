@@ -24,7 +24,7 @@ import {
   writeBatch
 } from "./firebase.js";
 
-const whatsappNumber = "918921945009";
+const whatsappNumber = "919961729067";
 const upiId = "nazin@fam";
 const checkoutModal = document.getElementById("checkout-modal");
 const checkoutPlan = document.getElementById("checkout-plan");
@@ -32,27 +32,6 @@ const checkoutAmount = document.getElementById("checkout-amount");
 let activeOrder = null;
 let activePaymentId = null;
 let paymentSettings = { upiId, qrUrl: "assets/payment-qr.png", instructions: "Pay the exact amount shown using FamPay or your UPI app. Your order stays pending until verified." };
-const splashScreen = document.getElementById("splash-screen");
-const splashStage = splashScreen?.querySelector(".splash-stage");
-const positionSplashLogos = () => {
-  if (!splashStage) return;
-  splashStage.querySelectorAll(".splash-logo").forEach((logo) => {
-    const angle = Number.parseFloat(logo.style.getPropertyValue("--angle")) * Math.PI / 180;
-    const radius = splashStage.clientWidth * 0.39;
-    logo.style.setProperty("--orbit-x", `${Math.cos(angle) * radius}px`);
-    logo.style.setProperty("--orbit-y", `${Math.sin(angle) * radius}px`);
-  });
-};
-positionSplashLogos();
-window.addEventListener("resize", positionSplashLogos, { passive: true });
-
-const finishSplash = () => {
-  splashScreen?.classList.add("hide");
-  document.body.classList.remove("splash-active");
-};
-splashScreen?.querySelector(".splash-brand")?.addEventListener("animationend", (event) => {
-  if (event.animationName === "splash-brand-reveal") finishSplash();
-});
 
 
 const authModal = document.getElementById("auth-modal");
