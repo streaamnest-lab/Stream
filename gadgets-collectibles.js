@@ -67,6 +67,11 @@ function addNavigation(dialog, surface, move) {
 function framePhoto(photo) {
   const frame = document.createElement("span");
   frame.className = "product-frame";
+  if (photo.dataset.studio === "doom") {
+    frame.classList.add("doom-frame");
+    if (photo.dataset.detail) frame.dataset.detail = photo.dataset.detail;
+    else frame.style.setProperty("--backdrop", 'url("' + photo.src + '")');
+  }
   const crop = document.createElement("span");
   const image = photo.cloneNode();
   image.removeAttribute("class");
@@ -81,6 +86,14 @@ function framePhoto(photo) {
     });
   }
   crop.append(image);
+  // Extend only the framed product view behind non-square photos.
+  if (photo.dataset.frame && crop.style.width !== crop.style.height) {
+    const backdrop = crop.cloneNode(true);
+    backdrop.className = "frame-backdrop";
+    backdrop.setAttribute("aria-hidden", "true");
+    frame.classList.add("framed-photo");
+    frame.append(backdrop);
+  }
   frame.append(crop);
   if (photo.classList.contains("details-photo-closeup")) frame.classList.add("closeup");
   return frame;
@@ -89,6 +102,7 @@ function framePhoto(photo) {
 const previewCount = addNavigation(imagePreview, imagePreviewPhoto, step => activeGallery.move(step));
 document.querySelectorAll(".details-gallery,.doom-gallery").forEach(gallery => {
   const photos = Array.from(gallery.querySelectorAll("img"));
+  if (gallery.matches(".doom-gallery")) photos.forEach(photo => photo.dataset.studio = "doom");
   const zoom = document.createElement("button");
   zoom.type = "button";
   zoom.className = "gallery-zoom";
