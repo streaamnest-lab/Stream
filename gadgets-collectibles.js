@@ -35,6 +35,18 @@ detailDialogs.forEach(dialog => {
     if (event.target === dialog) dialog.close();
   });
 });
+const stormDialog = document.getElementById("storm-video");
+const stormVideo = stormDialog.querySelector("video");
+document.querySelector(".watch-asmr").addEventListener("click", () => {
+  stormDialog.showModal();
+  // Native controls remain available when the browser requires a second tap.
+  stormVideo.play().catch(() => {});
+});
+stormDialog.addEventListener("close", () => {
+  stormVideo.pause();
+  stormVideo.currentTime = 0;
+});
+
 function addNavigation(dialog, surface, move) {
   const controls = document.getElementById("photo-controls").content.firstElementChild.cloneNode(true);
   surface.after(controls);
@@ -64,7 +76,7 @@ function addNavigation(dialog, surface, move) {
 }
 
 // Frame the product area of each 738 × 1600 reference independently of the screen size.
-function framePhoto(photo) {
+function framePhoto(photo, fullscreen = false) {
   const frame = document.createElement("span");
   frame.className = "product-frame";
   if (photo.dataset.studio === "doom") {
@@ -78,8 +90,12 @@ function framePhoto(photo) {
   if (photo.dataset.frame) {
     const [x, y, w, h] = photo.dataset.frame.split(" ").map(Number);
     const side = Math.max(w, h);
-    crop.style.width = (100 * w / side) + "%";
-    crop.style.height = (100 * h / side) + "%";
+    if (fullscreen) {
+      frame.style.setProperty("--photo-ratio", w / h);
+    } else {
+      crop.style.width = (100 * w / side) + "%";
+      crop.style.height = (100 * h / side) + "%";
+    }
     Object.assign(image.style, {
       width: (73800 / w) + "%", height: (160000 / h) + "%",
       left: (-100 * x / w) + "%", top: (-100 * y / h) + "%"
@@ -131,7 +147,7 @@ document.querySelectorAll(".details-gallery,.doom-gallery").forEach(gallery => {
     zoom.setAttribute("aria-label", "Enlarge " + photo.alt);
     zoom.replaceChildren(framePhoto(photo));
     if (imagePreview.open) {
-      imagePreviewPhoto.replaceChildren(framePhoto(photo));
+      imagePreviewPhoto.replaceChildren(framePhoto(photo, true));
       previewCount.textContent = count.textContent;
       imagePreviewCaption.textContent = photo.alt;
     }
